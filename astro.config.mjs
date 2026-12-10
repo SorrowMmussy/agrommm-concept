@@ -3,8 +3,7 @@ import { defineConfig } from 'astro/config';
 import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
-  // Set to the real preview URL before deploying (used for canonical/hreflang).
-  site: 'https://agrommm.example.com',
+  site: 'https://agrommmdemo.denaskinderis.lt',
   output: 'static',
   trailingSlash: 'always',
   build: { format: 'directory' },

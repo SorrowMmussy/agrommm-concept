@@ -34,6 +34,14 @@ Everything from `example-data.ts` is marked **Pavyzdys / Example data** on the p
 - The map on the Contact page.
 - Forms only show a success message; nothing is sent.
 
-## Deploy
+## Deploy (Cloudflare Pages)
 
-Set `site` in `astro.config.mjs` to the final URL, run `npm run build`, upload `dist/`.
+Target: https://agrommmdemo.denaskinderis.lt (Pages project `agrommmdemo`).
+
+```sh
+get-token --exec CF_API_TOKEN,CF_ACCOUNT_ID -- sh -c 'CLOUDFLARE_API_TOKEN=$CF_API_TOKEN CLOUDFLARE_ACCOUNT_ID=$CF_ACCOUNT_ID npm run deploy'
+```
+
+DNS for denaskinderis.lt is at serveriai.lt, so the subdomain needs one record there:
+`agrommmdemo  CNAME  agrommmdemo.pages.dev`, and `agrommmdemo.denaskinderis.lt` added under the Pages project's Custom domains.
+`public/_headers` also sends `X-Robots-Tag: noindex`.
