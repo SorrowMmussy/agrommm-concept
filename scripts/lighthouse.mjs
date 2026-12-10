@@ -12,7 +12,7 @@ import { loadSrc } from './lib/load-src.mjs';
 import { serveDist } from './lib/serve-dist.mjs';
 
 const run = promisify(execFile);
-const LIGHTHOUSE = 'lighthouse@12';
+const LIGHTHOUSE = 'lighthouse@12.8.2';
 /** Lowest score that passes. SEO is left out: the site is noindex on purpose. */
 const PASS_MARK = { performance: 90, accessibility: 100, 'best-practices': 95 };
 

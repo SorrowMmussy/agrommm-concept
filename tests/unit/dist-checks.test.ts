@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  attributesOf, BANNED_NAME, hasBannedName, idsOf, pageProblems, referencesOf, robotsBlocksAll, tagsOf,
+  attributesOf, BANNED_NAME, hasBannedName, idsOf, isSameSite, pageProblems, referencesOf, robotsBlocksAll, tagsOf,
 } from '../../scripts/lib/html-checks.mjs';
 import { resolveInRoot } from '../../scripts/lib/serve-dist.mjs';
 import { urlOf } from '../../scripts/lib/pages.mjs';
@@ -48,6 +48,7 @@ describe('pageProblems', () => {
     ['an external link with only noopener', (h: string) => h.replace('noopener noreferrer', 'noopener'), /noopener noreferrer/],
     ['a script from another origin', (h: string) => h.replace('src="/_astro/a.js"', 'src="https://cdn.example.com/a.js"'), /another origin/],
     ['a stylesheet from another origin', (h: string) => h.replace('href="/_astro/a.css"', 'href="https://fonts.example.com/a.css"'), /another origin/],
+    ['a script from a host that only starts like the site', (h: string) => h.replace('src="/_astro/a.js"', 'src="https://agrommmdemo.denaskinderis.lt.evil.example/a.js"'), /another origin/],
   ])('reports %s', (_name, change, expected) => {
     expect(pageProblems(page(change), context).join('\n')).toMatch(expected);
   });
@@ -61,6 +62,21 @@ describe('pageProblems', () => {
   it('allows absolute links to the site itself (hreflang alternates)', () => {
     const withAlternate = page((h) => h.replace('<title>', '<link rel="alternate" hreflang="en" href="https://agrommmdemo.denaskinderis.lt/en/"><title>'));
     expect(pageProblems(withAlternate, context)).toEqual([]);
+  });
+});
+
+describe('isSameSite', () => {
+  const origin = context.siteOrigin;
+  it('accepts the site itself, with any path', () => {
+    expect(isSameSite(`${origin}/`, origin)).toBe(true);
+    expect(isSameSite(`${origin}/en/results/#trial-map`, origin)).toBe(true);
+  });
+  it('rejects look-alike hosts, other schemes and ports, and broken URLs', () => {
+    expect(isSameSite('https://agrommmdemo.denaskinderis.lt.evil.example/', origin)).toBe(false);
+    expect(isSameSite('https://agrommmdemo.denaskinderis.lt@evil.example/', origin)).toBe(false);
+    expect(isSameSite('http://agrommmdemo.denaskinderis.lt/', origin)).toBe(false);
+    expect(isSameSite('https://agrommmdemo.denaskinderis.lt:8443/', origin)).toBe(false);
+    expect(isSameSite('not a url', origin)).toBe(false);
   });
 });
 

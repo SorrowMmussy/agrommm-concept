@@ -49,6 +49,20 @@ export const tagsOf = (html, name) =>
 export const idsOf = (html) => new Set([...html.matchAll(/\sid="([^"]+)"/g)].map((match) => decode(match[1])));
 
 const EXTERNAL = /^https?:\/\//i;
+
+/**
+ * True when `url` is on the site's own origin. Compares origins, so a look-alike host
+ * (`https://site.example.evil.example/`) is not taken for the site.
+ * @param {string} url
+ * @param {string} siteOrigin
+ */
+export function isSameSite(url, siteOrigin) {
+  try {
+    return new URL(url).origin === new URL(siteOrigin).origin;
+  } catch {
+    return false;
+  }
+}
 const OTHER_SCHEME = /^[a-z][a-z0-9+.-]*:/i;
 
 /**
@@ -128,7 +142,7 @@ export function pageProblems(html, context) {
 
   const { external } = referencesOf(html);
   for (const { tag, url, attributes } of external) {
-    if (url.startsWith(context.siteOrigin)) continue;
+    if (isSameSite(url, context.siteOrigin)) continue;
     if (tag !== 'a') problems.push(`loads ${url} from another origin`);
     else {
       const rel = String(attributes.rel ?? '').split(/\s+/);

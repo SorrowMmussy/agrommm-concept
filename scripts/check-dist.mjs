@@ -9,7 +9,7 @@
 import { existsSync } from 'node:fs';
 import { readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
-import { hasBannedName, idsOf, pageProblems, referencesOf, robotsBlocksAll } from './lib/html-checks.mjs';
+import { hasBannedName, idsOf, isSameSite, pageProblems, referencesOf, robotsBlocksAll } from './lib/html-checks.mjs';
 import { loadSrc } from './lib/load-src.mjs';
 import { listFiles, urlOf } from './lib/pages.mjs';
 
@@ -65,11 +65,16 @@ for (const path of allRoutes.map((r) => r.path)) if (!pages.has(path)) report(pa
 const robots = join(DIST, 'robots.txt');
 if (!existsSync(robots) || !robotsBlocksAll(await readFile(robots, 'utf8'))) report('/robots.txt', 'does not block all crawlers ("User-agent: *" + "Disallow: /")');
 
-// 4. Internal links and anchors.
+// 4. Internal links and anchors, including absolute links to the site itself (hreflang alternates).
 const isFile = async (path) => (await stat(path).catch(() => null))?.isFile() ?? false;
 const ids = new Map([...pages].map(([url, html]) => [url, idsOf(html)]));
 for (const [url, html] of pages) {
-  for (const { path, hash } of referencesOf(html).internal) {
+  const { internal, external } = referencesOf(html);
+  const ownAbsolute = external
+    .filter((ref) => isSameSite(ref.url, site))
+    .map((ref) => new URL(ref.url))
+    .map((target) => ({ path: target.pathname, hash: target.hash.slice(1) }));
+  for (const { path, hash } of [...internal, ...ownAbsolute]) {
     const target = path === '' ? url : path;
     if (!target.startsWith('/')) {
       report(url, `relative link "${target}" (use a path that starts with /)`);

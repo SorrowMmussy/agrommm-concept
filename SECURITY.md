@@ -118,10 +118,12 @@ The backend must check everything again. The browser checks are for convenience 
 
 ## Supply chain
 
-- `package-lock.json` is committed and CI installs with `npm ci`.
+- `package-lock.json` is committed and CI installs with `npm ci`. Every package comes from the npm registry with an integrity hash; `npm audit signatures` verifies them.
+- `.npmrc` sets `ignore-scripts=true`: no package runs its own code at install time. None needs to on Linux (the only install script is `fsevents`, an optional macOS file watcher).
 - `npm audit` reports 0 vulnerabilities (2026-12-10). One `overrides` entry in `package.json` lifts `css-what` (pulled in by Astro's SVG optimiser, build time only) to a fixed version.
 - Build tools are `devDependencies`. Only four packages ship code to the browser: Leaflet, Chart.js and the two font packages.
-- GitHub Actions are pinned to full commit SHAs. The workflow token is read-only; only the deploy job may publish to Pages.
+- GitHub Actions are pinned to full commit SHAs. The workflow token is read-only; only the deploy job may publish to Pages, and only from `main` (the workflow checks the branch, and the `github-pages` environment allows `main` only).
+- `npm run lighthouse` fetches Lighthouse with `npx` at a fixed version (`lighthouse@12.8.2`); it is a local tool, not part of CI.
 - Dependabot opens weekly update pull requests for npm and for the Actions (`.github/dependabot.yml`). Every pull request runs the gate.
 
 ## Checked on every build
