@@ -9,7 +9,7 @@ A concept redesign made to show Agro MMM what their site could look like.
 
 ## Quick start
 
-Needs Node 22.23.4 or newer (CI uses the version in `.nvmrc`).
+Needs Node 26 or newer (CI uses the version in `.nvmrc`; `engines`, `.nvmrc` and `@types/node` keep the same major).
 
 ```sh
 npm ci

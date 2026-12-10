@@ -5,7 +5,7 @@
   "private": true,
   "description": "Concept website for Agro MMM (preview, not the official site).",
   "engines": {
-    "node": ">=22.23.4"
+    "node": ">=26.0.0"
   },
   "scripts": {
     "dev": "astro dev",
