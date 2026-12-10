@@ -1,0 +1,59 @@
+---
+/**
+ * "Microscope view" line drawings for the ingredients on the About page.
+ * Decorative: the card's name and text carry the meaning.
+ */
+export type IngredientId = 'bacillus' | 'trichoderma' | 'azospirillum' | 'pseudomonas' | 'mycorrhiza' | 'algae';
+interface Props {
+  id: IngredientId;
+  class?: string;
+}
+const { id, class: className } = Astro.props;
+---
+<svg viewBox="0 0 96 96" class:list={['size-20 shrink-0', className]} fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <circle cx="48" cy="48" r="46" class="fill-field-100 stroke-line-strong" stroke-width="1.5" />
+  <circle cx="48" cy="48" r="40" class="stroke-line" stroke-width="1" stroke-dasharray="2 5" />
+  <g class="stroke-field-800" stroke-width="2">
+    {id === 'bacillus' && (<>
+      <rect x="18" y="30" width="26" height="11" rx="5.5" transform="rotate(-18 31 35.5)" />
+      <rect x="44" y="24" width="26" height="11" rx="5.5" transform="rotate(-18 57 29.5)" />
+      <rect x="26" y="52" width="26" height="11" rx="5.5" transform="rotate(12 39 57.5)" />
+      <rect x="52" y="58" width="24" height="11" rx="5.5" transform="rotate(12 64 63.5)" />
+      <ellipse cx="62" cy="29" rx="3.4" ry="2.6" class="fill-wheat-400" stroke="none" />
+      <ellipse cx="34" cy="57" rx="3.4" ry="2.6" class="fill-wheat-400" stroke="none" />
+    </>)}
+    {id === 'trichoderma' && (<>
+      <path d="M14 70c12-4 22-10 30-20s16-18 30-22" />
+      <path d="M34 58c-2-8 0-16 6-22M44 50c6 2 12 8 14 16M58 38c-2-8 2-14 8-18" />
+      <g class="fill-wheat-400 stroke-field-800" stroke-width="1.4">
+        <circle cx="40" cy="34" r="3.2" /><circle cx="35" cy="31" r="2.6" /><circle cx="43" cy="29" r="2.6" />
+        <circle cx="59" cy="68" r="3.2" /><circle cx="64" cy="65" r="2.6" /><circle cx="56" cy="72" r="2.6" />
+        <circle cx="67" cy="19" r="3" /><circle cx="72" cy="22" r="2.4" />
+      </g>
+    </>)}
+    {id === 'azospirillum' && (<>
+      <path d="M26 40c4-6 12-8 18-4s14 2 18-4" stroke-width="7" class="stroke-field-700" />
+      <path d="M62 32c5-3 8 3 12 0s6-4 10-1" stroke-width="1.4" />
+      <path d="M22 64c4-6 12-8 18-4s14 2 18-4" stroke-width="7" class="stroke-field-700" />
+      <path d="M58 56c5-3 8 3 12 0s6-4 10-1" stroke-width="1.4" />
+      <circle cx="70" cy="74" r="2.2" class="fill-wheat-400" stroke="none" /><circle cx="18" cy="30" r="2" class="fill-wheat-400" stroke="none" />
+    </>)}
+    {id === 'pseudomonas' && (<>
+      <rect x="22" y="28" width="30" height="13" rx="6.5" />
+      <path d="M52 32c4-2 6 2 10 0s5-3 9-1M52 37c4-1 6 3 10 1s5-2 9 0" stroke-width="1.4" />
+      <rect x="36" y="56" width="30" height="13" rx="6.5" transform="rotate(-8 51 62.5)" />
+      <path d="M36 60c-4-2-6 2-10 0s-5-3-9-1" stroke-width="1.4" />
+      <circle cx="30" cy="34.5" r="2" class="fill-wheat-400" stroke="none" /><circle cx="56" cy="62" r="2" class="fill-wheat-400" stroke="none" />
+    </>)}
+    {id === 'mycorrhiza' && (<>
+      <path d="M44 8c2 20 2 40 0 80" stroke-width="9" class="stroke-soil-600" />
+      <path d="M48 30c8-2 14 2 22-4M48 30c10 6 14 14 24 16M48 52c10 0 16 6 26 4M48 60c8 6 10 14 18 18M40 40c-8-2-14 4-22 0M40 56c-10 2-14 10-24 10M40 70c-6 4-8 10-16 12" stroke-width="1.4" />
+      <path d="M72 46l4-3M72 46l4 2M74 56l4-2M66 78l3 3M18 40l-3-2M16 66l-3 1" stroke-width="1.4" />
+    </>)}
+    {id === 'algae' && (<>
+      <path d="M48 86V20" />
+      <path d="M48 70c-14-2-20-12-22-22 10 2 18 10 22 22zM48 56c12-2 18-12 20-22-10 2-16 10-20 22zM48 40c-10-2-14-10-14-18 8 2 12 8 14 18zM48 30c8-2 12-8 12-14-6 2-10 6-12 14z" class="fill-field-600/25" />
+      <circle cx="30" cy="74" r="2.4" class="fill-wheat-400" stroke="none" /><circle cx="66" cy="66" r="2" class="fill-wheat-400" stroke="none" />
+    </>)}
+  </g>
+</svg>

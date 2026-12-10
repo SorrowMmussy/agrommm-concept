@@ -1,4 +1,5 @@
 ---
+import IngredientArt, { type IngredientId } from '../components/IngredientArt.astro';
 import DownloadButton from '../components/DownloadButton.astro';
 import Icon from '../components/Icon.astro';
 import PageHero from '../components/PageHero.astro';
@@ -41,9 +42,12 @@ const details = [
       <SectionHeader id="inside-title" title={a.insideTitle} />
       <ul class="mt-10 grid gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-2 lg:grid-cols-3">
         {a.inside.map((item) => (
-          <li class="bg-paper p-6">
-            <h3 class="text-xl italic">{item.name}</h3>
-            <p class="mt-2 text-soil-700">{item.text}</p>
+          <li class="flex items-start gap-5 bg-paper p-6">
+            <IngredientArt id={item.id as IngredientId} />
+            <div>
+              <h3 class="text-xl italic">{item.name}</h3>
+              <p class="mt-2 text-soil-700">{item.text}</p>
+            </div>
           </li>
         ))}
       </ul>
