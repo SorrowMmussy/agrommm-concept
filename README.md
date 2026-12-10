@@ -132,7 +132,7 @@ Each feature has the same three layers: **maths in `src/lib/`** (tested, no DOM)
 Summary (full text in [SECURITY.md](SECURITY.md)):
 
 - The site collects nothing: no cookies, no analytics, and the forms are not sent anywhere.
-- A Content-Security-Policy is set in a `<meta>` tag from `astro.config.ts`: scripts and styles only from the site itself, images also from the two map tile hosts (Esri, OpenStreetMap), requests also to Open-Meteo, no form posts.
+- A Content-Security-Policy is set in a `<meta>` tag from `astro.config.ts`: scripts and styles only from the site itself, images also from the tile paths of the two map services (Esri, OpenStreetMap), requests also to Open-Meteo's forecast address, no form posts. The outside addresses and their policy sources live in `src/data/outside.ts`.
 - Two outside services get a request, and only when their feature is used: Open-Meteo after a visitor picks a place for the forecast, OpenStreetMap when the results page shows the map. No key, no cookie, no referrer path.
 - "Use my location" is off until pressed. The position is rounded to about 1 km and must be inside Lithuania, or nothing is sent.
 - No inline styles or event handlers. URL parameters are whitelisted in `src/lib/params.ts` before use.

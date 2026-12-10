@@ -47,13 +47,16 @@ Every page carries a Content-Security-Policy in a `<meta>` tag (GitHub Pages can
 default-src 'self';
 script-src  'self' 'sha256-…';       no inline scripts except the hashed ones, no eval
 style-src   'self';                  no inline styles
-img-src     'self' data: https://server.arcgisonline.com https://tile.openstreetmap.org;
-connect-src 'self' https://api.open-meteo.com;
+img-src     'self' data: https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/
+                          https://tile.openstreetmap.org/;
+connect-src 'self' https://api.open-meteo.com/v1/forecast;
 font-src    'self';
 object-src  'none';
 base-uri    'self';
 form-action 'none';
 ```
+
+The outside sources are not whole hosts but the paths the pages use: the tile folders and the one forecast address. They are built from the addresses in `src/data/outside.ts`, which the map and forecast code read too, so the code and the policy cannot drift apart (tested in `tests/unit/outside.test.ts`).
 
 The code keeps to it: no inline event handlers, no `style=""` attributes, no `innerHTML` with data, no CSS selectors or HTML built from URL parameters. Text is written with `textContent`.
 
@@ -89,8 +92,8 @@ Strict-Transport-Security: max-age=31536000
 
 | Service | Today | Before a commercial launch |
 |---|---|---|
-| Open-Meteo forecast | Free API, no key, called from the browser. Its terms allow **non-commercial use only** (under 10 000 calls a day). The data licence is CC BY 4.0; the credit and link are shown under the forecast. | Buy Open-Meteo's API plan or use another licensed source. The paid API uses another host and an API key. A key must never be in the page, so add a small proxy (a Cloudflare Worker is enough) that holds the key, accepts only the site's origin and the known parameters, and caches answers. Then change `connect-src` to the proxy. |
-| OpenStreetMap tiles | The foundation's own tile server, free, no uptime promise, not for heavy use. The credit "© OpenStreetMap contributors" is on the map. | Switch to a paid tile provider (MapTiler, Stadia Maps, Mapbox) and update `img-src`. |
+| Open-Meteo forecast | Free API, no key, called from the browser. Its terms allow **non-commercial use only** (under 10 000 calls a day). The data licence is CC BY 4.0; the credit and link are shown under the forecast. | Buy Open-Meteo's API plan or use another licensed source. The paid API uses another host and an API key. A key must never be in the page, so add a small proxy (a Cloudflare Worker is enough) that holds the key, accepts only the site's origin and the known parameters, and caches answers. Then change the forecast address in `src/data/outside.ts`; `connect-src` follows. |
+| OpenStreetMap tiles | The foundation's own tile server, free, no uptime promise, not for heavy use. The credit "© OpenStreetMap contributors" is on the map. | Switch to a paid tile provider (MapTiler, Stadia Maps, Mapbox): change the tile address in `src/data/outside.ts` (`img-src` follows) and the credit line in `src/scripts/leaflet-map.ts`. |
 
 ## Before the forms send anything
 

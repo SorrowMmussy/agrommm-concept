@@ -1,10 +1,7 @@
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'astro/config';
-
-/** Hosts the browser may contact besides this site. Keep in step with SECURITY.md. */
-const ESRI_TILES = 'https://server.arcgisonline.com';
-const OSM_TILES = 'https://tile.openstreetmap.org';
-const OPEN_METEO = 'https://api.open-meteo.com';
+// The outside addresses the browser may contact, as CSP sources narrowed to their paths.
+import { cspSources } from './src/data/outside';
 
 export default defineConfig({
   site: 'https://agrommmdemo.denaskinderis.lt',
@@ -19,8 +16,8 @@ export default defineConfig({
     csp: {
       directives: [
         "default-src 'self'",
-        `img-src 'self' data: ${ESRI_TILES} ${OSM_TILES}`,
-        `connect-src 'self' ${OPEN_METEO}`,
+        `img-src 'self' data: ${cspSources.img.join(' ')}`,
+        `connect-src 'self' ${cspSources.connect.join(' ')}`,
         "font-src 'self'",
         "object-src 'none'",
         "base-uri 'self'",

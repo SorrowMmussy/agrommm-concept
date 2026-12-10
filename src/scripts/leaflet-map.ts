@@ -1,6 +1,7 @@
 // The one place that starts a Leaflet map: the tile hosts the site may use, the credit line, the zoom buttons.
 // Leaflet itself is fetched only when a map is made.
 import type * as Leaflet from 'leaflet';
+import { outsideUrls } from '../data/outside';
 
 export interface TileSource {
   url: string;
@@ -9,14 +10,11 @@ export interface TileSource {
   maxZoom: number;
 }
 
-/**
- * The tile hosts. Each one must also be in `img-src` of the Content-Security-Policy
- * (astro.config.ts) and in the table of outside hosts in SECURITY.md.
- */
+/** The tile servers. Their addresses (and so `img-src` of the Content-Security-Policy) are in src/data/outside.ts. */
 export const tileSources = {
   /** Esri World Imagery: satellite tiles, no key. Used where a farmer draws a field. */
   satellite: {
-    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+    url: outsideUrls.satelliteTiles,
     attribution: 'Imagery © Esri, Maxar, Earthstar Geographics',
     maxZoom: 18,
   },
@@ -25,7 +23,7 @@ export const tileSources = {
    * (https://operations.osmfoundation.org/policies/tiles/). Used for the trial map.
    */
   streets: {
-    url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+    url: outsideUrls.streetTiles,
     attribution: '© <a href="https://www.openstreetmap.org/copyright" rel="noopener noreferrer">OpenStreetMap</a> contributors',
     maxZoom: 19,
   },

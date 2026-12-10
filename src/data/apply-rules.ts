@@ -5,6 +5,7 @@
  * verdicts, the chart lines and the explanation on the page all follow.
  */
 import type { ApplyRules, ForecastRequest } from '../lib/apply-timing';
+import { outsideUrls } from './outside';
 
 /**
  * The microbes settle best once the soil (6 cm deep) is about this warm, °C. The page
@@ -27,8 +28,8 @@ export const soilScaleC = { min: 0, max: 16 } as const;
 
 /** The request to Open-Meteo (https://open-meteo.com/en/docs). No key is needed. */
 export const forecastRequest: ForecastRequest = {
-  /** Must also be allowed by `connect-src` in astro.config.ts. */
-  endpoint: 'https://api.open-meteo.com/v1/forecast',
+  /** `connect-src` of the Content-Security-Policy is built from this address (src/data/outside.ts). */
+  endpoint: outsideUrls.forecast,
   days: 7,
   /** Days and hours are returned in Lithuanian time, whatever the visitor's clock says. */
   timezone: 'Europe/Vilnius',

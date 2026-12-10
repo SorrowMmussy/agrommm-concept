@@ -98,7 +98,7 @@ apply-timing.ts     --pick-->   forecastUrl(place)            address from numbe
 
 ## Maps
 
-`src/scripts/leaflet-map.ts` is the one place that loads Leaflet and knows the tile hosts. The field page asks it for satellite tiles, the trial map for street tiles. A new map adds a tile source there and its host to `img-src` in `astro.config.ts`.
+`src/scripts/leaflet-map.ts` is the one place that loads Leaflet and knows the tile sources. The field page asks it for satellite tiles, the trial map for street tiles. The tile addresses themselves are in `src/data/outside.ts`, with the forecast address; `img-src` and `connect-src` of the policy are built from them, narrowed to their paths. A new map adds its address there.
 
 The trial map is an extra view of the trials table, not a replacement. The rows of `trials` in `example-data.ts` render the table, the popups (as `<template>` elements) and the pins; one filter (`src/lib/trials.ts`) hides rows and pins together. Parts that need JavaScript carry the class `needs-script`: they keep their space while scripts load and are hidden when scripting is off.
 
