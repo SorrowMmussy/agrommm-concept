@@ -91,9 +91,13 @@ export const fill = (template: string, values: Record<string, string | number>):
 /** Per-cent change from `from` to `to`, rounded to a whole number. */
 export const pctChange = (from: number, to: number): number => (from === 0 ? 0 : Math.round(((to - from) / from) * 100));
 
-/** Round to `digits` decimals without binary float noise: `round(0.1 * 3, 1) === 0.3`. */
+/**
+ * Round to `digits` decimals without binary float noise: `round(0.1 * 3, 1) === 0.3`.
+ * Halves round away from zero on both sides (1,25 → 1,3 and −1,25 → −1,3), so a minus sign
+ * never changes how a number rounds. Zero comes back without a sign.
+ */
 export const round = (value: number, digits = 0): number => {
   const factor = 10 ** digits;
-  const rounded = Math.round((value + Number.EPSILON) * factor) / factor;
-  return Number.isFinite(rounded) ? rounded : 0;
+  const rounded = (Math.sign(value) * Math.round((Math.abs(value) + Number.EPSILON) * factor)) / factor;
+  return Number.isFinite(rounded) && rounded !== 0 ? rounded : 0;
 };

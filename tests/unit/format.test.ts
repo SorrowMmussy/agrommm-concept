@@ -119,4 +119,17 @@ describe('round', () => {
   it('turns NaN into 0', () => {
     expect(round(Number.NaN, 1)).toBe(0);
   });
+  it('rounds negative halves away from zero, like positive ones', () => {
+    expect(round(-1.25, 1)).toBe(-1.3);
+    expect(round(-2.5)).toBe(-3);
+    expect(round(-12.35, 1)).toBe(-12.4);
+    expect(round(-0.1 * 3, 1)).toBe(-0.3);
+    for (const value of [0.05, 1.25, 2.5, 7.45, 12.35, 99.95]) {
+      expect(round(-value, 1)).toBe(-round(value, 1));
+    }
+  });
+  it('gives zero without a sign', () => {
+    expect(Object.is(round(-0.04, 1), 0)).toBe(true);
+    expect(Object.is(round(-0), 0)).toBe(true);
+  });
 });
