@@ -1,0 +1,32 @@
+---
+/** Pick one of the six crops. Shared by the price calculator and the map calculation. */
+import CropIcon from './CropIcon.astro';
+import { cropIds } from '../data/crops';
+import { t } from '../i18n/ui';
+import type { Lang } from '../i18n/config';
+
+interface Props {
+  lang: Lang;
+  legend: string;
+  /** Grid columns, as Tailwind classes. */
+  columns?: string;
+}
+const { lang, legend, columns = 'grid-cols-2' } = Astro.props;
+const names = t(lang).crops;
+---
+<fieldset>
+  <legend class="field-label text-lg">{legend}</legend>
+  <div class:list={['mt-2 grid gap-2', columns]}>
+    {cropIds.map((id, i) => (
+      <label data-crop={id}
+        class="group flex min-h-12 cursor-pointer items-center gap-2.5 rounded-xl border-2 border-line bg-surface px-3 py-2.5 transition-colors duration-(--dur-1) hover:border-line-strong has-checked:border-(--crop-ink) has-checked:bg-(--crop-tint) has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-(--ring)">
+        <input type="radio" name="crop" value={id} checked={i === 0} class="sr-only" />
+        <span class="text-(--crop-ink)"><CropIcon id={id} size={22} /></span>
+        <span class="leading-tight font-semibold">{names[id].name}</span>
+        <span class="ml-auto grid size-4 shrink-0 place-items-center rounded-full border-2 border-line-strong group-has-checked:border-(--crop-ink)" aria-hidden="true">
+          <span class="size-2 rounded-full bg-(--crop-ink) opacity-0 group-has-checked:opacity-100"></span>
+        </span>
+      </label>
+    ))}
+  </div>
+</fieldset>

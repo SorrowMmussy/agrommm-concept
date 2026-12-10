@@ -1,0 +1,42 @@
+---
+/**
+ * The one route file: builds every page in every language from the route
+ * table in src/i18n/routes.ts. A new page needs its view registered in `views`.
+ */
+import type { GetStaticPaths } from 'astro';
+import type { Lang } from '../i18n/config';
+import { allRoutes, type PageKey, type Route } from '../i18n/routes';
+import About from '../views/About.astro';
+import Calculator from '../views/Calculator.astro';
+import Contact from '../views/Contact.astro';
+import CropPage from '../views/CropPage.astro';
+import Dealers from '../views/Dealers.astro';
+import FieldCalc from '../views/FieldCalc.astro';
+import Home from '../views/Home.astro';
+import Results from '../views/Results.astro';
+
+export const getStaticPaths = (() =>
+  allRoutes().map(({ lang, route, path }) => ({
+    // "/en/results/" -> "en/results"; the default language's home page has no path at all.
+    params: { path: path.replace(/^\/|\/$/g, '') || undefined },
+    props: { lang, route },
+  }))) satisfies GetStaticPaths;
+
+interface Props {
+  lang: Lang;
+  route: Route;
+}
+const { lang, route } = Astro.props;
+
+const views: Record<PageKey, (props: { lang: Lang }) => unknown> = {
+  home: Home,
+  results: Results,
+  calculator: Calculator,
+  field: FieldCalc,
+  about: About,
+  dealers: Dealers,
+  contact: Contact,
+};
+const View = route.page === 'crop' ? null : views[route.page];
+---
+{route.page === 'crop' ? <CropPage lang={lang} id={route.crop} /> : View && <View lang={lang} />}

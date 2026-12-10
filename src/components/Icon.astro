@@ -1,0 +1,13 @@
+---
+/** A UI icon. Decorative: the words beside it, or the button around it, carry the meaning. */
+import { icons, iconStrokes, type IconName, type IconSize } from './icons';
+
+interface Props {
+  name: IconName;
+  size?: IconSize;
+  class?: string;
+}
+const { name, size = 20, class: className } = Astro.props;
+const Glyph = icons[name];
+---
+<Glyph size={size} stroke-width={iconStrokes[size]} class:list={['shrink-0', className]} aria-hidden="true" />

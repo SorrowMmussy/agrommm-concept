@@ -1,0 +1,74 @@
+---
+/** Sticky site header: logo, main menu (a menu button below 1280 px), language switch, contact button. */
+import Icon from './Icon.astro';
+import IconButton from './IconButton.astro';
+import Wordmark from './Wordmark.astro';
+import { t } from '../i18n/ui';
+import type { Lang } from '../i18n/config';
+import { cropsHref, href, navPages, otherLangs, pathOf, type Route } from '../i18n/routes';
+
+interface Props {
+  lang: Lang;
+  /** The page being shown, to mark it in the menu and to link its other languages. */
+  route?: Route;
+}
+const { lang, route } = Astro.props;
+const c = t(lang);
+
+const links = [
+  { label: c.nav.crops, url: cropsHref(lang), current: route?.page === 'crop' },
+  ...navPages.map((page) => ({ label: c.nav[page], url: href(page, lang), current: route?.page === page })),
+];
+const contact = { label: c.nav.contact, url: href('contact', lang), current: route?.page === 'contact' };
+/** The same page in each other language (their home page when this page has no route). */
+const switches = otherLangs(lang).map((other) => ({
+  code: other,
+  url: pathOf(route ?? { page: 'home' }, other),
+  ...t(other).lang,
+}));
+const ariaCurrent = (current: boolean) => (current ? 'page' : undefined);
+---
+<header class="sticky top-0 z-40 border-b border-line bg-paper">
+  <div class="wrap flex h-16 items-center gap-4 md:h-20">
+    <a href={href('home', lang)} class="rounded-md text-soil-950" aria-label={c.meta.siteName}>
+      <Wordmark />
+    </a>
+
+    <nav aria-label={c.nav.main} class="ml-auto hidden xl:block">
+      <ul class="flex items-center gap-1">
+        {links.map((link) => (
+          <li>
+            <a href={link.url} aria-current={ariaCurrent(link.current)}
+              class="rounded-full px-3.5 py-2 font-medium whitespace-nowrap text-soil-800 transition-colors duration-(--dur-1) hover:bg-paper-2 aria-[current=page]:bg-field-100 aria-[current=page]:text-field-800">{link.label}</a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+
+    <div class="ml-auto flex items-center gap-2 xl:ml-2">
+      {switches.map((s) => (
+        <a href={s.url} hreflang={s.code} lang={s.code} title={s.switchTo}
+          class="inline-flex size-11 items-center justify-center rounded-full border border-line-strong text-sm font-semibold transition-colors duration-(--dur-1) hover:bg-paper-2">
+          <span aria-hidden="true">{s.short}</span><span class="sr-only">{s.switchTo}</span>
+        </a>
+      ))}
+      <a href={contact.url} aria-current={ariaCurrent(contact.current)} class="btn btn-primary btn-sm hidden sm:inline-flex">{contact.label}</a>
+      <IconButton label={c.nav.menu} class="group xl:hidden" aria-expanded="false" aria-controls="mobile-nav"
+        data-menu-toggle data-label-open={c.nav.menu} data-label-close={c.nav.close}>
+        <Icon name="menu" class="group-aria-expanded:hidden" />
+        <Icon name="close" class="hidden group-aria-expanded:block" />
+      </IconButton>
+    </div>
+  </div>
+
+  <nav id="mobile-nav" aria-label={c.nav.main} class="border-t border-line bg-paper xl:hidden" data-mobile-nav hidden>
+    <ul class="wrap grid gap-1 py-3">
+      {[...links, contact].map((link) => (
+        <li>
+          <a href={link.url} aria-current={ariaCurrent(link.current)}
+            class="block rounded-lg px-3 py-3 text-lg font-medium hover:bg-paper-2 aria-[current=page]:bg-field-100 aria-[current=page]:text-field-800">{link.label}</a>
+        </li>
+      ))}
+    </ul>
+  </nav>
+</header>

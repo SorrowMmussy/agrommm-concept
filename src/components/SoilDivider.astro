@@ -1,10 +1,12 @@
 ---
-/** Soil strata between sections. `to` is the next section's background token. */
-interface Props { to?: 'paper' | 'paper-2' | 'soil-900' | 'field-900'; flip?: boolean }
-const { to = 'paper-2', flip = false } = Astro.props;
+/** Soil strata between two sections. `to` is the background of the section below. */
+interface Props {
+  to?: 'paper' | 'paper-2' | 'soil-900' | 'field-900';
+}
+const { to = 'paper-2' } = Astro.props;
 const fill = { paper: 'fill-paper', 'paper-2': 'fill-paper-2', 'soil-900': 'fill-soil-900', 'field-900': 'fill-field-900' }[to];
 ---
-<div aria-hidden="true" class={`relative -mb-px h-10 w-full overflow-hidden md:h-14 ${flip ? 'rotate-180' : ''}`}>
+<div aria-hidden="true" class="relative -mb-px h-10 w-full overflow-hidden md:h-14">
   <svg viewBox="0 0 1440 56" preserveAspectRatio="none" class="absolute inset-0 h-full w-full">
     <path d="M0 20c120-8 260 6 420 2s300-14 470-6 330 12 550 2v38H0z" class="fill-wheat-200" />
     <path d="M0 30c160 6 300-8 480-4s320 12 470 6 290-12 490-6v30H0z" class="fill-soil-200" />

@@ -1,0 +1,17 @@
+---
+/** "This is a concept preview" bar at the top of every page. Dismissing it is remembered (src/scripts/banner.ts). */
+import IconButton from './IconButton.astro';
+import { t } from '../i18n/ui';
+import type { Lang } from '../i18n/config';
+
+interface Props {
+  lang: Lang;
+}
+const { banner } = t(Astro.props.lang);
+---
+<div id="preview-banner" class="on-dark bg-soil-900 text-wheat-100" role="region" aria-label={banner.label}>
+  <div class="wrap flex items-center gap-3 py-1 text-sm">
+    <p class="flex-1 py-1">{banner.text}</p>
+    <IconButton icon="close" label={banner.dismiss} plain class="-mr-3" data-dismiss-banner />
+  </div>
+</div>

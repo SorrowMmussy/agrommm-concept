@@ -1,117 +1,82 @@
 ---
-import Layout from '../layouts/Layout.astro';
+import CropRadioGroup from '../components/CropRadioGroup.astro';
 import ExampleTag from '../components/ExampleTag.astro';
-import { t, type Lang } from '../i18n/ui';
-import { href, other } from '../i18n/routes';
-import { crops } from '../data/crops';
+import PageHero from '../components/PageHero.astro';
+import Stat from '../components/Stat.astro';
+import Layout from '../layouts/Layout.astro';
+import { cropIds } from '../data/crops';
 import { pricing, volumeDiscounts } from '../data/example-data';
+import type { Lang } from '../i18n/config';
+import { askHref } from '../i18n/routes';
+import { t } from '../i18n/ui';
+import { DEFAULT_AREA_HA, quoteTexts, type CalcConfig } from '../lib/calculator-view';
+import { fill, formatters } from '../lib/format';
+import { quoteHref } from '../lib/params';
+import { AREA_LIMITS, quote } from '../lib/pricing';
 
-interface Props { lang: Lang }
+interface Props {
+  lang: Lang;
+}
 const { lang } = Astro.props;
 const c = t(lang);
 const k = c.calc;
-const config = JSON.stringify({
-  pricing, volumeDiscounts, locale: lang === 'lt' ? 'lt-LT' : 'en-GB',
-  contact: href('contact', lang),
-  colors: Object.fromEntries(crops.map((cr) => [cr.id, [cr.accent, cr.ink, cr.tint]])),
-});
+const f = formatters(lang);
+const units = c.common.units;
+
+const config: CalcConfig = { askHref: askHref(lang), unitKg: units.kg, packsValue: k.packsValue };
+// The page opens with a worked example, so it also reads well before (or without) JavaScript.
+const firstCrop = cropIds[0];
+const initial = quoteTexts(quote(DEFAULT_AREA_HA, pricing[firstCrop], volumeDiscounts), pricing[firstCrop], f, config);
+const limits = { min: f.num(AREA_LIMITS.min, 0), max: f.num(AREA_LIMITS.max, 0) };
 ---
-<Layout lang={lang} title={k.title} altHref={href('calculator', other(lang))} current="calculator">
-  <section class="border-b border-line bg-paper-2">
-    <div class="wrap py-14 md:py-20">
-      <h1 class="text-5xl font-semibold md:text-6xl">{k.title}</h1>
-      <p class="mt-5 max-w-2xl text-lg text-soil-800 md:text-xl">{k.lead}</p>
-    </div>
-  </section>
+<Layout lang={lang} route={{ page: 'calculator' }} title={k.title} description={k.lead}>
+  <PageHero title={k.title} lead={k.lead} />
 
   <section class="py-14 md:py-20">
-    <div class="wrap grid gap-8 lg:grid-cols-[1fr_1.1fr]" data-calc={config}>
-      <form class="grid content-start gap-6" onsubmit="return false" aria-label={k.title}>
-        <fieldset>
-          <legend class="field-label text-lg">{k.crop}</legend>
-          <div class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
-            {crops.map((cr, i) => (
-              <label class="relative flex cursor-pointer flex-col gap-1 rounded-xl border-2 border-line bg-paper p-3 transition-colors duration-150 hover:border-line-strong has-checked:border-(--crop) has-checked:bg-(--crop-tint) has-focus-visible:outline-3 has-focus-visible:outline-wheat-500 has-focus-visible:outline-offset-2"
-                style={`--crop:${cr.accent};--crop-tint:${cr.tint}`}>
-                <input type="radio" name="crop" value={cr.id} checked={i === 0} class="sr-only" />
-                <span class="h-1.5 w-8 rounded-full bg-(--crop)" aria-hidden="true"></span>
-                <span class="font-semibold">{c.crops[cr.id].name}</span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
+    <div class="wrap grid gap-8 lg:grid-cols-[1fr_1.1fr]" data-calc={JSON.stringify(config)}>
+      <form class="grid content-start gap-6" aria-label={k.title} novalidate>
+        <CropRadioGroup lang={lang} legend={k.crop} columns="grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3" />
         <div>
           <label for="ha" class="field-label text-lg">{k.hectares}</label>
-          <input id="ha" name="ha" type="number" inputmode="decimal" min="1" max="10000" step="any" value="100" class="field max-w-xs text-xl tabular-nums" aria-describedby="ha-hint ha-error" />
-          <p id="ha-hint" class="mt-1 text-sm text-soil-700">{k.hectaresHint}</p>
-          <p id="ha-error" class="mt-1 text-sm text-error-700" hidden>{k.hectaresError}</p>
+          <input id="ha" name="ha" type="number" inputmode="decimal" min={AREA_LIMITS.min} max={AREA_LIMITS.max} step="any" value={DEFAULT_AREA_HA}
+            class="field max-w-xs text-xl tabular-nums" aria-describedby="ha-hint ha-error" />
+          <p id="ha-hint" class="field-hint">{fill(k.hectaresHint, limits)}</p>
+          <p id="ha-error" class="field-error" hidden>{fill(k.hectaresError, limits)}</p>
         </div>
         <div class="rounded-xl border border-line p-4">
           <h2 class="font-sans text-base font-semibold">{k.discountsTitle}</h2>
           <ul class="mt-2 grid gap-1 text-soil-700">
-            {volumeDiscounts.map((d) => <li>{k.discountFrom} {d.fromHa} ha: −{d.pct} %</li>)}
+            {volumeDiscounts.map((tier) => (
+              <li>{fill(k.discountLine, { area: f.unit(tier.fromHa, units.ha, 0), pct: f.signedPct(-tier.pct) })}</li>
+            ))}
           </ul>
         </div>
       </form>
 
-      <div class="self-start rounded-3xl bg-soil-900 p-7 text-paper md:p-9" aria-live="polite" data-out>
+      <div class="on-dark self-start rounded-3xl bg-soil-900 p-7 transition-opacity duration-(--dur-2) md:p-9" aria-live="polite" data-result>
         <div class="flex flex-wrap items-center justify-between gap-3">
           <h2 class="text-3xl">{k.resultTitle}</h2>
           <ExampleTag lang={lang} long />
         </div>
         <dl class="mt-7 grid grid-cols-2 gap-x-6 gap-y-6">
-          <div><dt class="text-sm text-soil-200">{k.amount}</dt><dd class="mt-1 font-serif text-3xl tabular-nums" data-o="amount">–</dd></div>
-          <div><dt class="text-sm text-soil-200">{k.packs}</dt><dd class="mt-1 font-serif text-3xl tabular-nums" data-o="packs">–</dd></div>
-          <div><dt class="text-sm text-soil-200">{k.perHa}</dt><dd class="mt-1 font-serif text-3xl tabular-nums" data-o="perHa">–</dd></div>
-          <div><dt class="text-sm text-soil-200">{k.discount}</dt><dd class="mt-1 font-serif text-3xl tabular-nums" data-o="discount">–</dd></div>
+          <Stat label={k.amount} value={initial.amount} out="amount" />
+          <Stat label={k.packs} value={initial.packs} out="packs" />
+          <Stat label={k.perHa} value={initial.perHa} out="perHa" />
+          <Stat label={k.discount} value={initial.discount} out="discount" />
         </dl>
         <div class="mt-8 border-t border-soil-700 pt-6">
           <p class="text-sm text-soil-200">{k.total}, {c.common.exVat}</p>
-          <p class="mt-1 font-serif text-5xl font-semibold text-wheat-400 tabular-nums md:text-6xl" data-o="total">–</p>
+          <p class="mt-1 font-serif text-5xl font-semibold text-wheat-400 tabular-nums md:text-6xl" data-out="total">{initial.total}</p>
         </div>
         <p class="mt-5 text-sm text-soil-200">{k.vatNote}</p>
-        <a href={`${href('contact', lang)}#ask`} class="btn btn-accent mt-7" data-quote>{k.quote}</a>
+        <a href={quoteHref(config.askHref, firstCrop, DEFAULT_AREA_HA)} class="btn btn-accent mt-7" data-quote>{k.quote}</a>
       </div>
     </div>
   </section>
 </Layout>
 
 <script>
-  const root = document.querySelector<HTMLElement>('[data-calc]')!;
-  const cfg = JSON.parse(root.dataset.calc!);
-  const ha = root.querySelector<HTMLInputElement>('#ha')!;
-  const err = root.querySelector<HTMLElement>('#ha-error')!;
-  const out = (k: string) => root.querySelector<HTMLElement>(`[data-o="${k}"]`)!;
-  const quote = root.querySelector<HTMLAnchorElement>('[data-quote]')!;
-  const money = new Intl.NumberFormat(cfg.locale, { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
-  const num = new Intl.NumberFormat(cfg.locale, { maximumFractionDigits: 1 });
-
-  const pre = new URLSearchParams(location.search);
-  if (pre.get('crop')) { const r = root.querySelector<HTMLInputElement>(`input[name=crop][value="${pre.get('crop')}"]`); if (r) r.checked = true; }
-  if (pre.get('ha')) ha.value = pre.get('ha')!;
-
-  function calc() {
-    const crop = root.querySelector<HTMLInputElement>('input[name=crop]:checked')!.value;
-    const area = Number(ha.value.replace(',', '.'));
-    const ok = Number.isFinite(area) && area >= 1 && area <= 10000;
-    err.hidden = ok;
-    ha.toggleAttribute('aria-invalid', !ok);
-    if (!ok) { ['amount', 'packs', 'perHa', 'discount', 'total'].forEach((k) => (out(k).textContent = '–')); return; }
-    const p = cfg.pricing[crop];
-    const kg = p.doseKgPerHa * area;
-    const packs = Math.ceil(kg / p.packKg);
-    const gross = packs * p.packKg * p.pricePerKg;
-    const tier = [...cfg.volumeDiscounts].reverse().find((d: { fromHa: number }) => area >= d.fromHa);
-    const pctOff = tier ? tier.pct : 0;
-    const total = gross * (1 - pctOff / 100);
-    out('amount').textContent = `${num.format(kg)} kg`;
-    out('packs').textContent = `${packs} × ${p.packKg} kg`;
-    out('perHa').textContent = money.format(total / area);
-    out('discount').textContent = pctOff ? `−${pctOff} %` : '0 %';
-    out('total').textContent = money.format(total);
-    quote.href = `${cfg.contact}?crop=${crop}&ha=${area}#ask`;
-  }
-  root.addEventListener('input', calc);
-  root.addEventListener('change', calc);
-  calc();
+  import { initCalculator } from '../scripts/calculator';
+  import { must } from '../scripts/dom';
+  initCalculator(must<HTMLElement>(document, '[data-calc]'));
 </script>

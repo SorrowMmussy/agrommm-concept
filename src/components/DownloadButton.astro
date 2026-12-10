@@ -1,0 +1,19 @@
+---
+/** Button that downloads one of the PDFs in public/downloads/. */
+import Icon from './Icon.astro';
+import { downloadHref, type DownloadKey } from '../data/downloads';
+import type { Lang } from '../i18n/config';
+
+interface Props {
+  file: DownloadKey;
+  lang: Lang;
+  label: string;
+  variant?: 'primary' | 'accent';
+  class?: string;
+}
+const { file, lang, label, variant = 'primary', class: className } = Astro.props;
+---
+<a href={downloadHref(file, lang)} download class:list={['btn', `btn-${variant}`, className]}>
+  <Icon name="download" />
+  {label}
+</a>

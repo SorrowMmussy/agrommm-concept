@@ -1,22 +1,27 @@
 ---
 /** Simplified outline of Lithuania with Alytus district marked. A placeholder, not a real map. */
-interface Props { alt: string; place: string }
+interface Props {
+  alt: string;
+  /** Label beside the marker. */
+  place: string;
+}
 const { alt, place } = Astro.props;
-const pts: [number, number][] = [
+/** Outline as [longitude, latitude]. */
+const outline: [number, number][] = [
   [21.06, 55.72], [21.05, 56.07], [21.6, 56.32], [22.1, 56.42], [22.9, 56.38], [23.6, 56.37], [24.15, 56.26],
   [24.6, 56.36], [24.95, 56.44], [25.35, 56.16], [25.8, 56.08], [26.3, 55.93], [26.62, 55.68], [26.82, 55.3],
   [26.42, 55.15], [25.85, 54.93], [25.75, 54.58], [25.55, 54.3], [25.75, 54.15], [25.5, 54.0], [24.9, 54.0],
   [24.4, 53.92], [23.95, 53.95], [23.5, 54.0], [23.48, 54.2], [23.0, 54.35], [22.75, 54.4], [22.85, 54.85],
   [22.6, 55.05], [22.0, 55.08], [21.6, 55.18], [21.3, 55.25], [21.25, 55.5],
 ];
-const X = (lon: number) => (lon - 20.8) * 57;
-const Y = (lat: number) => (56.6 - lat) * 100;
-const d = 'M' + pts.map(([lo, la]) => `${X(lo).toFixed(1)} ${Y(la).toFixed(1)}`).join('L') + 'Z';
-const ax = X(24.05), ay = Y(54.4);
+const x = (lon: number) => (lon - 20.8) * 57;
+const y = (lat: number) => (56.6 - lat) * 100;
+const path = 'M' + outline.map(([lon, lat]) => `${x(lon).toFixed(1)} ${y(lat).toFixed(1)}`).join('L') + 'Z';
+const alytus = { x: x(24.05), y: y(54.4) };
 ---
 <svg viewBox="0 0 370 300" role="img" aria-label={alt} class="h-auto w-full">
-  <path d={d} class="fill-field-100 stroke-field-700" stroke-width="2" stroke-linejoin="round" />
-  <circle cx={ax} cy={ay} r="22" class="fill-wheat-400" opacity=".35" />
-  <circle cx={ax} cy={ay} r="7" class="fill-soil-900" />
-  <text x={ax + 14} y={ay + 5} class="fill-soil-900" font-size="14" font-weight="600">{place}</text>
+  <path d={path} class="fill-field-100 stroke-field-700" stroke-width="2" stroke-linejoin="round" />
+  <circle cx={alytus.x} cy={alytus.y} r="22" class="fill-wheat-400" opacity=".35" />
+  <circle cx={alytus.x} cy={alytus.y} r="7" class="fill-soil-900" />
+  <text x={alytus.x + 14} y={alytus.y + 5} class="fill-soil-900" font-size="14" font-weight="600">{place}</text>
 </svg>

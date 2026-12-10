@@ -1,0 +1,46 @@
+---
+/** Site footer: what the site is, page links, company contacts. */
+import Wordmark from './Wordmark.astro';
+import { t, company } from '../i18n/ui';
+import type { Lang } from '../i18n/config';
+import { cropsHref, href, navPages } from '../i18n/routes';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const c = t(lang);
+const links = [
+  { label: c.nav.crops, url: cropsHref(lang) },
+  ...navPages.map((page) => ({ label: c.nav[page], url: href(page, lang) })),
+  { label: c.nav.contact, url: href('contact', lang) },
+];
+const link = 'underline-offset-4 hover:text-paper hover:underline';
+---
+<footer class="on-dark bg-soil-950 text-soil-200">
+  <div class="wrap grid gap-10 py-14 md:grid-cols-[1.4fr_1fr_1fr]">
+    <div>
+      <a href={href('home', lang)} class="inline-block rounded-md text-paper" aria-label={c.meta.siteName}><Wordmark dark /></a>
+      <p class="mt-4 max-w-sm">{c.footer.tagline}</p>
+      <p class="mt-6 max-w-md text-sm text-soil-400">{c.footer.disclaimer}</p>
+    </div>
+    <nav aria-label={c.footer.pages}>
+      <h2 class="font-sans text-base font-semibold text-paper">{c.footer.pages}</h2>
+      <ul class="mt-3 grid gap-1">
+        {links.map((l) => <li><a href={l.url} class:list={['inline-block py-1', link]}>{l.label}</a></li>)}
+      </ul>
+    </nav>
+    <div>
+      <h2 class="font-sans text-base font-semibold text-paper">{c.footer.contact}</h2>
+      <ul class="mt-3 grid gap-2">
+        <li><a href={company.phoneHref} class:list={['inline-block py-1', link]}>{company.phone}</a></li>
+        <li>{company.address[lang]}</li>
+        <li>{c.about.companyCode}: {company.code}</li>
+        <li>{c.about.hoursValue}</li>
+      </ul>
+    </div>
+  </div>
+  <div class="border-t border-soil-800">
+    <p class="wrap py-5 text-sm text-soil-400">© {new Date().getFullYear()} {company.legalName}</p>
+  </div>
+</footer>

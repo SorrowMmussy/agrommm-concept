@@ -1,34 +1,53 @@
 ---
+/**
+ * A bar chart with its data as a table underneath. The canvas is drawn by
+ * src/scripts/charts.ts when it scrolls into view; the table works without JavaScript.
+ */
 import ExampleTag from './ExampleTag.astro';
-import { t, type Lang } from '../i18n/ui';
-interface Series { label: string; data: number[]; color: string }
+import { t } from '../i18n/ui';
+import type { Lang } from '../i18n/config';
+import { chartSummary, chartValue, type ChartSeries, type ChartSpec, type ChartUnit } from '../lib/chart';
+import { formatters } from '../lib/format';
+
 interface Props {
-  lang: Lang; title: string; caption: string; labels: string[]; series: Series[];
-  unit: string; horizontal?: boolean; signed?: boolean; height?: number; headingLevel?: 'h2' | 'h3';
+  lang: Lang;
+  title: string;
+  caption: string;
+  labels: string[];
+  series: ChartSeries[];
+  unit: ChartUnit;
+  horizontal?: boolean;
+  headingLevel?: 'h2' | 'h3';
 }
-const { lang, title, caption, labels, series, unit, horizontal = false, signed = false, height = 320, headingLevel = 'h3' } = Astro.props;
-const H = headingLevel;
-const fmt = (v: number) => `${signed && v > 0 ? '+' : ''}${v.toLocaleString(lang === 'lt' ? 'lt-LT' : 'en-GB')}${unit}`;
-const summary = `${title}. ` + labels.map((l, i) => `${l}: ` + series.map((s) => `${s.label} ${fmt(s.data[i])}`).join(', ')).join('; ');
-const spec = JSON.stringify({ labels, series, unit, horizontal, signed });
+const { lang, title, caption, labels, series, unit, horizontal = false, headingLevel: Heading = 'h3' } = Astro.props;
+const spec: ChartSpec = { labels, series, unit, horizontal };
+const f = formatters(lang);
 ---
-<figure class="rounded-2xl border border-line bg-white/60 p-5 md:p-7">
+<figure class="rounded-2xl border border-line bg-surface p-5 md:p-7">
   <div class="flex flex-wrap items-start justify-between gap-3">
-    <H class="text-2xl">{title}</H>
+    <Heading class="text-2xl">{title}</Heading>
     <ExampleTag lang={lang} long />
   </div>
   <figcaption class="mt-1 text-soil-700">{caption}</figcaption>
-  <div class="relative mt-5" style={`height:${height}px`}>
-    <canvas data-chart={spec} role="img" aria-label={summary}></canvas>
+  <div class="relative mt-5 h-80">
+    <canvas data-chart={JSON.stringify(spec)} role="img" aria-label={chartSummary(title, spec, f)}></canvas>
   </div>
-  <details class="mt-4 text-sm">
-    <summary class="cursor-pointer font-semibold text-field-700 hover:underline">{t(lang).common.showTable}</summary>
-    <div class="mt-3 overflow-x-auto">
+  <details class="group mt-4 text-sm">
+    <summary class="inline-flex min-h-11 cursor-pointer items-center rounded-md font-semibold text-field-700 underline-offset-4 hover:underline">{t(lang).common.showTable}</summary>
+    <div class="mt-2 overflow-x-auto">
       <table class="w-full text-left">
-        <thead><tr class="border-b border-line"><th scope="col" class="py-2 pr-4"></th>{series.map((s) => <th scope="col" class="py-2 pr-4">{s.label}</th>)}</tr></thead>
+        <thead>
+          <tr class="border-b border-line">
+            <td></td>
+            {series.map((s) => <th scope="col" class="py-2 pr-4">{s.label}</th>)}
+          </tr>
+        </thead>
         <tbody>
-          {labels.map((l, i) => (
-            <tr class="border-b border-line/70"><th scope="row" class="py-2 pr-4 font-medium">{l}</th>{series.map((s) => <td class="py-2 pr-4 tabular-nums">{fmt(s.data[i])}</td>)}</tr>
+          {labels.map((label, i) => (
+            <tr class="border-b border-line">
+              <th scope="row" class="py-2 pr-4 font-medium">{label}</th>
+              {series.map((s) => <td class="py-2 pr-4 tabular-nums">{chartValue(s.data[i], unit, f)}</td>)}
+            </tr>
           ))}
         </tbody>
       </table>

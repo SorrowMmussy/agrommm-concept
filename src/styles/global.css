@@ -1,16 +1,36 @@
+/*
+ * Design tokens and the few shared classes of the site.
+ * Every colour used anywhere on the site is defined in this file: components
+ * use the Tailwind names (bg-paper, text-soil-700) or the CSS variables.
+ * See DESIGN.md for what each role is for.
+ */
 @import "tailwindcss";
-@import "@fontsource-variable/fraunces";
-@import "@fontsource-variable/funnel-sans";
+@import "@fontsource-variable/fraunces/wght.css";
+@import "@fontsource-variable/fraunces/wght-italic.css";
+@import "@fontsource-variable/funnel-sans/wght.css";
+
+/* Metric-matched stand-in while Funnel Sans loads, so lines do not jump (design library TY-01). */
+@font-face {
+  font-family: "Funnel Sans Fallback";
+  src: local("Arial"), local("Liberation Sans"), local("Helvetica Neue"), local("Roboto");
+  size-adjust: 101%;
+  ascent-override: 99%;
+  descent-override: 25%;
+  line-gap-override: 0%;
+}
 
 @theme {
   --font-serif: "Fraunces Variable", "Iowan Old Style", Georgia, serif;
-  --font-sans: "Funnel Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Funnel Sans Variable", "Funnel Sans Fallback", ui-sans-serif, system-ui, sans-serif;
 
+  /* Surfaces and lines */
   --color-paper: #f8f4ec;
   --color-paper-2: #efe7d8;
+  --color-surface: #fffdf8;
   --color-line: #ddd0bb;
-  --color-line-strong: #b9a68a;
+  --color-line-strong: #917b59;
 
+  /* Soil: text and dark sections */
   --color-soil-950: #22170f;
   --color-soil-900: #2e2017;
   --color-soil-800: #3d2b1f;
@@ -19,13 +39,16 @@
   --color-soil-400: #a3876d;
   --color-soil-200: #d8c7b0;
 
+  /* Field: primary actions and positive figures */
   --color-field-900: #22381f;
   --color-field-800: #2f4a2a;
   --color-field-700: #3b5d33;
   --color-field-600: #4a7340;
   --color-field-100: #e2ead6;
 
-  --color-wheat-600: #9a6f14;
+  /* Wheat: accent, example-data marks */
+  --color-wheat-700: #6b4c08;
+  --color-wheat-600: #8a6210;
   --color-wheat-500: #c8962e;
   --color-wheat-400: #d9ae4f;
   --color-wheat-200: #eedaa6;
@@ -35,70 +58,123 @@
   --color-whatsapp: #1f7a4d;
   --color-whatsapp-dark: #17603c;
 
-  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  /* Illustration only (hero art) */
+  --color-art-sun: #e6c574;
+  --color-art-hill-far: #a9b98d;
+  --color-art-hill-near: #7f9a5c;
+  --color-art-soil-band: #4a3426;
+  --color-art-root: #e9dcc4;
+
+  /* Motion (design library MO-01): colour changes 100 ms, small things 160 ms */
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --shadow-sheet: 0 18px 40px -18px rgb(46 32 23 / 0.45);
 }
+
+:root {
+  --dur-1: 100ms;
+  --dur-2: 160ms;
+  /* Focus ring and secondary text. Dark sections switch both with `.on-dark`. */
+  --ring: var(--color-field-700);
+  --muted: var(--color-soil-700);
+}
+
+/* Product colours: `--crop` fills and icons, `--crop-ink` text (4.5:1 on paper and on the tint), `--crop-tint` backgrounds. */
+[data-crop="grand-mix"] { --crop: #4a7340; --crop-ink: #35552e; --crop-tint: #e4ecd9; }
+[data-crop="potato"] { --crop: #8a5878; --crop-ink: #6e3f5e; --crop-tint: #f1e4ec; }
+[data-crop="maize"] { --crop: #c98a12; --crop-ink: #7c5406; --crop-tint: #f8eacb; }
+[data-crop="rapeseed"] { --crop: #d4b20b; --crop-ink: #6f5d00; --crop-tint: #faf2c4; }
+[data-crop="beans-peas"] { --crop: #6f9a3b; --crop-ink: #466b1f; --crop-tint: #e8f0d6; }
+[data-crop="hemp"] { --crop: #3f7f73; --crop-ink: #2c6157; --crop-tint: #dcece8; }
 
 @layer base {
   html {
     background: var(--color-paper);
     color: var(--color-soil-950);
     -webkit-text-size-adjust: 100%;
+    /* Anchors and focused controls stop below the sticky header. */
+    scroll-padding-top: 6rem;
   }
   @media (prefers-reduced-motion: no-preference) {
     html { scroll-behavior: smooth; }
   }
   body { font-family: var(--font-sans); line-height: 1.6; }
-  h1, h2, h3, h4 { font-family: var(--font-serif); font-variation-settings: "opsz" 96; line-height: 1.1; text-wrap: balance; }
+  h1, h2, h3, h4 { font-family: var(--font-serif); line-height: 1.1; text-wrap: balance; }
   p { text-wrap: pretty; }
-  :focus-visible { outline: 3px solid var(--color-wheat-500); outline-offset: 3px; border-radius: 4px; }
+  :focus-visible { outline: 3px solid var(--ring); outline-offset: 3px; border-radius: 4px; }
   ::selection { background: var(--color-wheat-200); }
-  [id] { scroll-margin-top: 6rem; }
+  /* The `hidden` attribute always wins over a display utility. */
+  [hidden] { display: none !important; }
 }
 
 @layer components {
   .wrap { width: 100%; max-width: 76rem; margin-inline: auto; padding-inline: 1.25rem; }
   @media (min-width: 768px) { .wrap { padding-inline: 2rem; } }
 
+  /* Dark sections: light text and a focus ring that shows on dark. */
+  .on-dark { color: var(--color-paper); --ring: var(--color-wheat-400); --muted: var(--color-soil-200); }
+
   .btn {
     display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
     min-height: 3rem; padding: .75rem 1.4rem; border-radius: 999px;
-    font-weight: 600; text-decoration: none;
-    transition: background-color .16s var(--ease-standard), color .16s var(--ease-standard), border-color .16s var(--ease-standard);
+    font-weight: 600; text-decoration: none; cursor: pointer;
+    transition: background-color var(--dur-1) var(--ease-out), color var(--dur-1) var(--ease-out), border-color var(--dur-1) var(--ease-out);
   }
+  .btn-sm { min-height: 2.75rem; padding: .5rem 1.1rem; font-size: .875rem; }
   .btn-primary { background: var(--color-field-700); color: var(--color-paper); }
   .btn-primary:hover { background: var(--color-field-800); }
+  .btn-primary:active { background: var(--color-field-900); }
   .btn-accent { background: var(--color-wheat-400); color: var(--color-soil-950); }
   .btn-accent:hover { background: var(--color-wheat-500); }
+  .btn-accent:active { background: var(--color-wheat-200); }
   .btn-ghost { border: 1.5px solid currentColor; color: inherit; }
   .btn-ghost:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
+  .btn-ghost:active { background: color-mix(in srgb, currentColor 18%, transparent); }
+  .btn-whatsapp { background: var(--color-whatsapp); color: var(--color-paper); }
+  .btn-whatsapp:hover { background: var(--color-whatsapp-dark); }
+
+  /* Round button that holds one icon. 44 px so it is easy to hit on a phone. */
+  .icon-btn {
+    display: inline-grid; place-items: center; flex-shrink: 0;
+    width: 2.75rem; height: 2.75rem; border-radius: 999px;
+    border: 1px solid var(--color-line-strong); color: inherit; cursor: pointer;
+    transition: background-color var(--dur-1) var(--ease-out);
+  }
+  .icon-btn:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
+  .icon-btn:active { background: color-mix(in srgb, currentColor 18%, transparent); }
+  .icon-btn-plain { border-color: transparent; }
 
   .field-label { display: block; font-weight: 600; margin-bottom: .35rem; }
   .field {
     width: 100%; min-height: 3rem; padding: .7rem .9rem; border-radius: .6rem;
-    background: #fffdf8; border: 1.5px solid var(--color-line-strong); color: var(--color-soil-950);
+    background: var(--color-surface); border: 1.5px solid var(--color-line-strong); color: var(--color-soil-950);
   }
+  .field:hover { border-color: var(--color-soil-600); }
   .field:focus-visible { outline-offset: 1px; border-color: var(--color-field-700); }
   .field[aria-invalid="true"] { border-color: var(--color-error-700); }
+  .field-hint { margin-top: .25rem; font-size: .875rem; color: var(--color-soil-700); }
+  .field-error { margin-top: .25rem; font-size: .875rem; font-weight: 500; color: var(--color-error-700); }
 
   .example-tag {
-    display: inline-flex; align-items: center; gap: .35rem;
+    display: inline-flex; align-items: center; gap: .35rem; white-space: nowrap;
     font-size: .8125rem; font-weight: 600; line-height: 1;
     padding: .35rem .6rem; border-radius: 999px;
-    background: var(--color-wheat-100); color: #6b4c08; border: 1px dashed #b38a2a;
+    background: var(--color-wheat-100); color: var(--color-wheat-700); border: 1px dashed var(--color-wheat-600);
   }
 
   .prose-soil p + p { margin-top: 1rem; }
 }
 
-/* Gentle reveal: only with JS and when motion is welcome. */
-@media (prefers-reduced-motion: no-preference) {
-  .js [data-reveal] { opacity: 0; transform: translateY(14px); transition: opacity .6s var(--ease-standard), transform .6s var(--ease-standard); }
-  .js [data-reveal].is-visible { opacity: 1; transform: none; }
-}
-
 .banner-dismissed #preview-banner { display: none; }
 
-/* Map calculation */
-.leaflet-tooltip.fc-label { background: var(--color-paper); border: 0; border-radius: 999px; padding: .3rem .7rem; font: 600 .8125rem var(--font-sans); color: var(--color-soil-950); box-shadow: none; }
-.leaflet-tooltip.fc-label::before { display: none; }
-.leaflet-container { font-family: var(--font-sans); }
+/* Map calculation (Leaflet draws these, so they are styled by class) */
+.leaflet-container { font-family: var(--font-sans); background: var(--color-soil-200); }
+.leaflet-container :focus-visible { outline-offset: -3px; }
+.leaflet-tooltip.field-label {
+  background: var(--color-paper); border: 0; border-radius: 999px; padding: .3rem .7rem;
+  font: 600 .8125rem var(--font-sans); color: var(--color-soil-950); box-shadow: none;
+}
+.leaflet-tooltip.field-label::before { display: none; }
+.field-shape { stroke: var(--color-wheat-100); stroke-width: 2.5; fill: var(--crop); fill-opacity: .35; }
+.field-draft { stroke: var(--color-wheat-100); stroke-width: 2; stroke-dasharray: 6 6; fill: none; }
+.field-corner { stroke: var(--color-soil-950); stroke-width: 2; fill: var(--color-wheat-100); fill-opacity: 1; }
+.is-drawing .leaflet-grab, .is-drawing .leaflet-interactive { cursor: crosshair; }

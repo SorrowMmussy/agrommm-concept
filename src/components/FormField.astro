@@ -1,0 +1,51 @@
+---
+/**
+ * One labelled form control with its hint and its error slot.
+ * The error text is filled in by src/scripts/demo-forms.ts.
+ */
+interface Props {
+  /** Unique on the page: `<form id>-<name>`. */
+  id: string;
+  name: string;
+  label: string;
+  as?: 'input' | 'textarea' | 'select';
+  type?: 'text' | 'tel' | 'email' | 'number';
+  /** Choices of a select. */
+  options?: { value: string; label: string }[];
+  /** The word "optional", shown beside the label of fields that may stay empty. */
+  optional?: string;
+  hint?: string;
+  /** Id of another element that also describes this field (a hint shared by two fields). */
+  describedBy?: string;
+  autocomplete?: 'name' | 'organization' | 'tel' | 'email' | 'address-level1';
+  inputmode?: 'tel' | 'email' | 'decimal';
+  placeholder?: string;
+  /** Spans both columns of the form grid. */
+  wide?: boolean;
+}
+const { id, name, label, as = 'input', type = 'text', options = [], optional, hint, describedBy: sharedHintId, autocomplete, inputmode, placeholder, wide = false } = Astro.props;
+const hintId = hint ? `${id}-hint` : undefined;
+const errorId = `${id}-error`;
+const describedBy = [hintId, sharedHintId, errorId].filter(Boolean).join(' ');
+---
+<div class:list={[wide && 'sm:col-span-2']}>
+  <label for={id} class="field-label">
+    {label}
+    {optional && <span class="font-normal text-soil-700">({optional})</span>}
+  </label>
+  {as === 'select' && (
+    <select id={id} name={name} class="field" aria-describedby={describedBy}>
+      {options.map((o) => <option value={o.value}>{o.label}</option>)}
+    </select>
+  )}
+  {as === 'textarea' && (
+    <textarea id={id} name={name} rows="5" class="field" placeholder={placeholder} aria-describedby={describedBy}></textarea>
+  )}
+  {as === 'input' && (
+    <input id={id} name={name} type={type} class="field" autocomplete={autocomplete} inputmode={inputmode}
+      placeholder={placeholder} aria-describedby={describedBy}
+      min={type === 'number' ? '0' : undefined} step={type === 'number' ? 'any' : undefined} />
+  )}
+  {hint && <p id={hintId} class="field-hint">{hint}</p>}
+  <p id={errorId} class="field-error" hidden></p>
+</div>

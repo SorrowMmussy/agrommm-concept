@@ -1,0 +1,24 @@
+---
+/** Small line drawings for the three benefits on the home page: soil crumbs, roots, nutrients kept in. */
+interface Props {
+  kind: 'structure' | 'roots' | 'nutrients';
+}
+const { kind } = Astro.props;
+---
+<svg viewBox="0 0 120 56" class="h-14 w-28 text-soil-700" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+  {kind === 'structure' && (<>
+    <path d="M2 14h116" class="stroke-field-600" />
+    <circle cx="20" cy="30" r="7" /><circle cx="36" cy="38" r="5" /><circle cx="54" cy="28" r="8" /><circle cx="74" cy="40" r="6" /><circle cx="92" cy="30" r="7" /><circle cx="106" cy="42" r="4" />
+    <path d="M30 22v6M62 20v-2M84 24v4" class="stroke-wheat-500" stroke-dasharray="1 4" />
+  </>)}
+  {kind === 'roots' && (<>
+    <path d="M2 8h116" class="stroke-field-600" />
+    <path d="M60 8v46M60 18c-8 6-16 10-26 26M60 22c8 6 18 10 26 24M60 34c-6 4-10 10-12 18M60 30c5 4 9 10 10 16M34 44c-4 2-6 6-7 10M86 46c3 2 5 5 6 8" />
+  </>)}
+  {kind === 'nutrients' && (<>
+    <path d="M2 10h116" class="stroke-field-600" />
+    <path d="M14 18v26M14 44l-5-5M14 44l5-5M106 18v26M106 44l-5-5M106 44l5-5" class="stroke-soil-400" />
+    <text x="44" y="38" class="fill-field-700 font-serif" stroke="none" font-size="20" font-weight="600">N P</text>
+    <path d="M40 46h40" class="stroke-field-600" />
+  </>)}
+</svg>

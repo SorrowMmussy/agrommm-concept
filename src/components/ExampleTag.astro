@@ -1,10 +1,19 @@
 ---
-import { t, type Lang } from '../i18n/ui';
-interface Props { lang: Lang; long?: boolean; class?: string }
-const { lang, long = false, class: cls = '' } = Astro.props;
-const label = long ? t(lang).example.data : t(lang).example.tag;
+/** Marks invented figures. Everything that comes from src/data/example-data.ts carries one. */
+import Icon from './Icon.astro';
+import { t } from '../i18n/ui';
+import type { Lang } from '../i18n/config';
+
+interface Props {
+  lang: Lang;
+  /** "Example data" instead of "Example". */
+  long?: boolean;
+  class?: string;
+}
+const { lang, long = false, class: className } = Astro.props;
+const { example } = t(lang);
 ---
-<span class={`example-tag ${cls}`}>
-  <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="8" r="6.2" /><path d="M8 7.2v4M8 4.8v.1" stroke-linecap="round" /></svg>
-  {label}
+<span class:list={['example-tag', className]}>
+  <Icon name="info" size={16} />
+  {long ? example.data : example.tag}
 </span>

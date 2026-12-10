@@ -1,13 +1,22 @@
 ---
+/** GitHub Pages serves this for every unknown URL, in any language: it answers in all of them. */
 import Layout from '../layouts/Layout.astro';
+import { defaultLang, langs } from '../i18n/config';
+import { href } from '../i18n/routes';
 import { t } from '../i18n/ui';
-const c = t('lt');
-const e = t('en');
+
+const main = t(defaultLang).notFound;
 ---
-<Layout lang="lt" title={c.notFound.title} altHref="/en/">
+<Layout lang={defaultLang} title={main.title}>
   <section class="wrap py-24">
-    <h1 class="text-5xl">{c.notFound.title}</h1>
-    <p class="mt-4 text-lg">{c.notFound.text} <span lang="en">{e.notFound.text}</span></p>
-    <a href="/" class="btn btn-primary mt-8">{c.notFound.home}</a>
+    <h1 class="text-5xl font-semibold">{main.title}</h1>
+    <ul class="mt-8 grid gap-6">
+      {langs.map((lang) => (
+        <li lang={lang}>
+          <p class="text-lg text-soil-800">{t(lang).notFound.text}</p>
+          <a href={href('home', lang)} class:list={['btn mt-3', lang === defaultLang ? 'btn-primary' : 'btn-ghost']}>{t(lang).notFound.home}</a>
+        </li>
+      ))}
+    </ul>
   </section>
 </Layout>

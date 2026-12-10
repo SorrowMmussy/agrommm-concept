@@ -1,0 +1,17 @@
+---
+/**
+ * One labelled figure in a result panel. With `out`, a calculator script
+ * rewrites the value (see `setOut` in src/scripts/dom.ts).
+ */
+interface Props {
+  label: string;
+  value: string;
+  out?: string;
+  size?: 'md' | 'lg';
+}
+const { label, value, out, size = 'lg' } = Astro.props;
+---
+<div>
+  <dt class="text-sm text-(--muted)">{label}</dt>
+  <dd class:list={['mt-1 font-serif tabular-nums', size === 'lg' ? 'text-3xl' : 'text-2xl']} data-out={out}>{value}</dd>
+</div>

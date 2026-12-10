@@ -1,127 +1,64 @@
 ---
+/**
+ * The page shell: <head> (robots, referrer, CSP hash for the one inline
+ * script), preview banner, header, <main>, footer.
+ * The Content-Security-Policy <meta> itself is added by Astro (astro.config.ts).
+ * Slot "head": extra <head> tags of one page (the map page's stylesheet).
+ */
 import '../styles/global.css';
-import Wordmark from '../components/Wordmark.astro';
-import { t, company, type Lang } from '../i18n/ui';
-import { href, other, type PageKey } from '../i18n/routes';
+import { createHash } from 'node:crypto';
+import Footer from '../components/Footer.astro';
+import Header from '../components/Header.astro';
+import PreviewBanner from '../components/PreviewBanner.astro';
+import { defaultLang, langs, type Lang } from '../i18n/config';
+import { pathOf, type Route } from '../i18n/routes';
+import { t } from '../i18n/ui';
+import { bannerBootScript } from '../lib/banner';
 
 interface Props {
   lang: Lang;
+  /** The page being shown. Leave out for pages outside the route table (404). */
+  route?: Route;
+  /** Page title. The home page has none and shows the site name with the tagline. */
   title?: string;
   description?: string;
-  /** Path of the same page in the other language. */
-  altHref: string;
-  current?: PageKey | 'crops';
 }
-const { lang, title, description, altHref, current } = Astro.props;
+const { lang, route, title, description } = Astro.props;
 const c = t(lang);
-const fullTitle = title ? `${title} | Agro MMM` : `Agro MMM | ${c.home.hero.title}`;
-const nav: { key: PageKey | 'crops'; label: string; url: string }[] = [
-  { key: 'crops', label: c.nav.crops, url: `${href('home', lang)}#crops` },
-  { key: 'results', label: c.nav.results, url: href('results', lang) },
-  { key: 'calculator', label: c.nav.calculator, url: href('calculator', lang) },
-  { key: 'field', label: c.nav.field, url: href('field', lang) },
-  { key: 'about', label: c.nav.about, url: href('about', lang) },
-  { key: 'dealers', label: c.nav.dealers, url: href('dealers', lang) },
-];
-const otherLang = other(lang);
+const site = c.meta.siteName;
+const fullTitle = title ? `${title} | ${site}` : `${site} | ${c.home.hero.title}`;
+const absolute = (path: string) => new URL(path, Astro.site).href;
+const alternates = route ? langs.map((l) => ({ lang: l, url: absolute(pathOf(route, l)) })) : [];
+
+// The only inline script. It is not bundled by Astro, so its hash is added to the policy here.
+// (`Astro.csp` is undefined in `astro dev`, where no policy is written.)
+Astro.csp?.insertScriptHash(`sha256-${createHash('sha256').update(bannerBootScript).digest('base64')}`);
 ---
 <!doctype html>
-<html lang={lang} class="no-js">
+<html lang={lang}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex, nofollow" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
     <title>{fullTitle}</title>
     <meta name="description" content={description ?? c.meta.description} />
     <meta name="theme-color" content="#f8f4ec" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="alternate" hreflang={lang} href={new URL(Astro.url.pathname, Astro.site)} />
-    <link rel="alternate" hreflang={otherLang} href={new URL(altHref, Astro.site)} />
-    <script is:inline>
-      document.documentElement.classList.replace('no-js', 'js');
-      try { if (localStorage.getItem('agrommm-banner') === 'off') document.documentElement.classList.add('banner-dismissed'); } catch (e) {}
-    </script>
+    {alternates.map((a) => <link rel="alternate" hreflang={a.lang} href={a.url} />)}
+    {route && <link rel="alternate" hreflang="x-default" href={absolute(pathOf(route, defaultLang))} />}
+    <slot name="head" />
   </head>
   <body class="min-h-dvh bg-paper text-soil-950 antialiased">
-    <a href="#main" class="sr-only z-50 rounded-md bg-soil-950 px-4 py-2 text-paper focus:not-sr-only focus:fixed focus:left-3 focus:top-3">{c.nav.skip}</a>
-
-    <div id="preview-banner" class="bg-soil-900 text-wheat-100" role="region" aria-label="Preview">
-      <div class="wrap flex items-center gap-3 py-2 text-sm">
-        <p class="flex-1">{c.banner.text}</p>
-        <button type="button" data-dismiss-banner class="-mr-2 inline-flex size-9 shrink-0 items-center justify-center rounded-full hover:bg-soil-700" aria-label={c.banner.dismiss}>
-          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" /></svg>
-        </button>
-      </div>
-    </div>
-
-    <header class="sticky top-0 z-40 border-b border-line bg-paper/95">
-      <div class="wrap flex h-16 items-center gap-4 md:h-20">
-        <a href={href('home', lang)} class="rounded-md text-soil-950 no-underline" aria-label="Agro MMM">
-          <Wordmark />
-        </a>
-        <nav aria-label={c.nav.main} class="ml-auto hidden xl:block">
-          <ul class="flex items-center gap-1">
-            {nav.map((n) => (
-              <li>
-                <a href={n.url} aria-current={current === n.key ? 'page' : undefined}
-                  class="whitespace-nowrap rounded-full px-3.5 py-2 font-medium text-soil-800 hover:bg-paper-2 aria-[current=page]:bg-field-100 aria-[current=page]:text-field-800">{n.label}</a>
-              </li>
-            ))}
-          </ul>
-        </nav>
-        <div class="ml-auto flex items-center gap-2 xl:ml-2">
-          <a href={altHref} hreflang={otherLang} lang={otherLang} title={c.nav.switchLabel}
-            class="inline-flex h-10 min-w-10 items-center justify-center rounded-full border border-line-strong px-3 text-sm font-semibold hover:bg-paper-2">{c.nav.switchShort}<span class="sr-only">: {c.nav.switchLabel}</span></a>
-          <a href={href('contact', lang)} class="btn btn-primary hidden !min-h-10 !py-2 text-sm sm:inline-flex" aria-current={current === 'contact' ? 'page' : undefined}>{c.nav.contact}</a>
-          <button type="button" class="inline-flex size-10 items-center justify-center rounded-full border border-line-strong xl:hidden"
-            aria-expanded="false" aria-controls="mobile-nav" data-menu-toggle data-label-open={c.nav.menu} data-label-close={c.nav.close} aria-label={c.nav.menu}>
-            <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 6h14M3 10h14M3 14h14" /></svg>
-          </button>
-        </div>
-      </div>
-      <nav id="mobile-nav" aria-label={c.nav.main} class="hidden border-t border-line bg-paper xl:hidden" data-mobile-nav>
-        <ul class="wrap grid gap-1 py-3">
-          {nav.map((n) => (
-            <li><a href={n.url} aria-current={current === n.key ? 'page' : undefined} class="block rounded-lg px-3 py-3 text-lg font-medium hover:bg-paper-2 aria-[current=page]:text-field-700">{n.label}</a></li>
-          ))}
-          <li><a href={href('contact', lang)} aria-current={current === 'contact' ? 'page' : undefined} class="block rounded-lg px-3 py-3 text-lg font-medium hover:bg-paper-2 aria-[current=page]:text-field-700">{c.nav.contact}</a></li>
-        </ul>
-      </nav>
-    </header>
-
-    <main id="main" tabindex="-1" class="outline-none">
+    {/* First thing in <body>: after the CSP <meta> that Astro puts in <head>, before the banner is painted. */}
+    <script is:inline set:html={bannerBootScript} />
+    <a href="#main" class="sr-only z-50 rounded-md bg-soil-950 px-4 py-2 text-paper focus:not-sr-only focus:fixed focus:top-3 focus:left-3">{c.nav.skip}</a>
+    <PreviewBanner lang={lang} />
+    <Header lang={lang} route={route} />
+    <main id="main" tabindex="-1" class="focus:outline-none">
       <slot />
     </main>
-
-    <footer class="bg-soil-950 text-soil-200">
-      <div class="wrap grid gap-10 py-14 md:grid-cols-[1.4fr_1fr_1fr]">
-        <div>
-          <a href={href('home', lang)} class="inline-block text-paper" aria-label="Agro MMM"><Wordmark dark /></a>
-          <p class="mt-4 max-w-sm">{c.footer.tagline}</p>
-          <p class="mt-6 max-w-md text-sm text-soil-400">{c.footer.disclaimer}</p>
-        </div>
-        <div>
-          <h2 class="font-sans text-base font-semibold text-paper">{c.footer.pages}</h2>
-          <ul class="mt-3 grid gap-2">
-            {nav.map((n) => <li><a href={n.url} class="hover:text-paper hover:underline">{n.label}</a></li>)}
-            <li><a href={href('contact', lang)} class="hover:text-paper hover:underline">{c.nav.contact}</a></li>
-          </ul>
-        </div>
-        <div>
-          <h2 class="font-sans text-base font-semibold text-paper">{c.footer.contact}</h2>
-          <ul class="mt-3 grid gap-2">
-            <li><a href={company.phoneHref} class="hover:text-paper hover:underline">{company.phone}</a></li>
-            <li>{company.address[lang]}</li>
-            <li>{c.about.companyCode}: {company.code}</li>
-            <li>{c.about.hoursValue}</li>
-          </ul>
-        </div>
-      </div>
-      <div class="border-t border-soil-800">
-        <p class="wrap py-5 text-sm text-soil-400">© {new Date().getFullYear()} {company.legalName}</p>
-      </div>
-    </footer>
-
+    <Footer lang={lang} />
     <script>
       import '../scripts/site';
     </script>

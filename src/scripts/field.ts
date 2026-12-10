@@ -1,158 +1,190 @@
-// Map calculation: draw a field on satellite imagery, then compare the farm budget with and without the supplement.
+// Map calculation: draw a field on satellite imagery, then compare the farm budget
+// with and without the supplement. The maths lives in src/lib/field-economics.ts.
 import type * as Leaflet from 'leaflet';
+import { cropIds, type CropId } from '../data/crops';
+import { exampleField, fieldEconomics, pricing } from '../data/example-data';
+import { documentLang } from '../i18n/config';
+import { fieldBudget, type FieldInput } from '../lib/field-economics';
+import { budgetBars, budgetTexts, type FieldConfig, type FieldOut } from '../lib/field-view';
+import { formatters, round } from '../lib/format';
+import { polygonAreaHa, type LatLng } from '../lib/geo';
+import { cropFromParam, quoteHref, readPrefill } from '../lib/params';
+import { checkedValue, must, outputs, readConfig } from './dom';
 
-type LatLng = [number, number];
+/** Esri World Imagery: free satellite tiles, no key. Allowed in the CSP (img-src) in astro.config.ts. */
+const TILE_URL = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
+const TILE_ATTRIBUTION = 'Imagery © Esri, Maxar, Earthstar Geographics';
+const LEAFLET_CREDIT = '<a href="https://leafletjs.com" rel="noopener noreferrer">Leaflet</a>';
+const MAX_ZOOM = 18;
+const FIT_PADDING: [number, number] = [40, 40];
+const MIN_CORNERS = 3;
 
-/** Geodesic polygon area in hectares (spherical excess approximation, same as Leaflet.draw). */
-function areaHa(pts: LatLng[]) {
-  if (pts.length < 3) return 0;
-  const R = 6378137, d = Math.PI / 180;
-  let a = 0;
-  for (let i = 0; i < pts.length; i++) {
-    const [la1, lo1] = pts[i], [la2, lo2] = pts[(i + 1) % pts.length];
-    a += (lo2 - lo1) * d * (2 + Math.sin(la1 * d) + Math.sin(la2 * d));
-  }
-  return Math.abs((a * R * R) / 2) / 10000;
-}
+/** A number field's value, or 0 when it is empty, negative or not a number. */
+const positive = (input: HTMLInputElement): number => {
+  const value = input.valueAsNumber;
+  return Number.isFinite(value) && value > 0 ? value : 0;
+};
 
-export async function initFieldCalc(root: HTMLElement) {
-  const cfg = JSON.parse(root.dataset.field!);
-  const $ = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
-  const out = (k: string) => root.querySelector<HTMLElement>(`[data-o="${k}"]`);
-  const set = (k: string, v: string) => { const el = out(k); if (el) el.textContent = v; };
-  const bar = (k: string, pct: number) => { const el = root.querySelector<HTMLElement>(`[data-bar="${k}"]`); if (el) el.style.width = `${Math.max(0, Math.min(100, pct))}%`; };
-  const eur = new Intl.NumberFormat(cfg.locale, { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
-  const eur2 = new Intl.NumberFormat(cfg.locale, { style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const n1 = new Intl.NumberFormat(cfg.locale, { maximumFractionDigits: 1 });
-  const signed = (v: number) => (v > 0 ? '+' : '') + eur.format(v);
+export async function initFieldCalc(root: HTMLElement): Promise<void> {
+  const config = readConfig<FieldConfig>(root, 'field');
+  const f = formatters(documentLang());
+  const write = outputs<FieldOut | 'mapArea'>(root);
 
-  const ha = $<HTMLInputElement>('#fc-ha');
-  const yieldIn = $<HTMLInputElement>('#fc-yield');
-  const priceIn = $<HTMLInputElement>('#fc-price');
-  const gainIn = $<HTMLInputElement>('#fc-gain');
-  const hint = $<HTMLElement>('[data-hint]');
-  const btn = (a: string) => $<HTMLButtonElement>(`[data-act="${a}"]`);
-  const crop = () => root.querySelector<HTMLInputElement>('input[name=crop]:checked')!.value;
+  const form = must<HTMLFormElement>(root, 'form');
+  const area = must<HTMLInputElement>(root, '#fc-ha');
+  const yieldInput = must<HTMLInputElement>(root, '#fc-yield');
+  const priceInput = must<HTMLInputElement>(root, '#fc-price');
+  const gainInput = must<HTMLInputElement>(root, '#fc-gain');
+  const hint = must<HTMLElement>(root, '[data-hint]');
+  const quoteLink = must<HTMLAnchorElement>(root, '[data-quote]');
+  const mapElement = must<HTMLElement>(root, '[data-map]');
+  const button = (action: string) => must<HTMLButtonElement>(root, `[data-act="${action}"]`);
+  const buttons = { draw: button('draw'), finish: button('finish'), clear: button('clear'), example: button('example') };
+  const radios = Array.from(root.querySelectorAll<HTMLInputElement>('input[name="crop"]'));
+  const bars = Array.from(root.querySelectorAll<HTMLElement>('[data-bar]'));
 
+  const selectedCrop = (): CropId => cropFromParam(checkedValue(radios)) ?? cropIds[0];
+  const showMapArea = (hectares: number) => write({ mapArea: f.unit(hectares, config.unitHa) });
+
+  /** Usual yield and price of the chosen crop go into the fields; the farmer can overwrite them. */
   const applyCropDefaults = () => {
-    const e = cfg.fieldEconomics[crop()];
-    yieldIn.value = String(e.yieldT);
-    priceIn.value = String(e.priceT);
+    const economics = fieldEconomics[selectedCrop()];
+    yieldInput.value = String(economics.yieldT);
+    priceInput.value = String(economics.priceT);
+    root.dataset.crop = selectedCrop();
   };
 
-  function calc() {
-    const id = crop();
-    const e = cfg.fieldEconomics[id];
-    const p = cfg.pricing[id];
-    const area = Math.max(0, Number(ha.value.replace(',', '.')) || 0);
-    const y = Math.max(0, Number(yieldIn.value.replace(',', '.')) || 0);
-    const price = Math.max(0, Number(priceIn.value.replace(',', '.')) || 0);
-    const gain = Number(gainIn.value) / 100;
-    set('gain', `${gainIn.value} %`);
-
-    const usualHa = Object.values(e.costs as Record<string, number>).reduce((s, v) => s + v, 0);
-    const suppHa = p.doseKgPerHa * p.pricePerKg;
-    for (const [k, v] of Object.entries(e.costs as Record<string, number>)) { set(`c_${k}`, eur.format(v)); set(`c_${k}_w`, eur.format(v)); }
-    set('suppHa', eur.format(suppHa));
-    set('totHa', eur.format(usualHa));
-    set('totHaW', eur.format(usualHa + suppHa));
-
-    const costWo = usualHa * area, costW = (usualHa + suppHa) * area;
-    const revWo = y * price * area, revW = y * (1 + gain) * price * area;
-    const extraT = y * gain * area, extraRev = revW - revWo, supp = suppHa * area;
-    const surplus = extraRev - supp;
-    const max = Math.max(costW, revW, 1);
-
-    set('areaTitle', `${n1.format(area)} ha`);
-    set('withoutCost', eur.format(costWo)); set('withCost', eur.format(costW));
-    set('withoutRev', eur.format(revWo)); set('withRev', eur.format(revW));
-    set('withoutProfit', eur.format(revWo - costWo)); set('withProfit', eur.format(revW - costW));
-    bar('withoutCost', (costWo / max) * 100); bar('withCost', (costW / max) * 100);
-    bar('withoutRev', (revWo / max) * 100); bar('withRev', (revW / max) * 100);
-    set('extraT', `${n1.format(extraT)} t`);
-    set('extraRev', eur.format(extraRev));
-    set('suppTotal', eur.format(supp));
-    set('roi', supp > 0 ? eur2.format(extraRev / supp) : '–');
-    set('surplus', signed(surplus));
-    set('surplusHa', area > 0 ? signed(surplus / area) : '–');
-    $<HTMLAnchorElement>('[data-quote]').href = `${cfg.contact}?crop=${id}&ha=${Math.round(area * 10) / 10}#ask`;
+  function calc(): void {
+    const crop = selectedCrop();
+    const input: FieldInput = {
+      areaHa: positive(area),
+      yieldT: positive(yieldInput),
+      priceT: positive(priceInput),
+      gainPct: positive(gainInput),
+      costs: fieldEconomics[crop].costs,
+      pricing: pricing[crop],
+    };
+    const budget = fieldBudget(input);
+    write(budgetTexts(budget, input, f, config));
+    const shares: Record<string, number> = budgetBars(budget);
+    bars.forEach((bar) => (bar.style.width = `${shares[bar.dataset.bar ?? ''] ?? 0}%`));
+    quoteLink.href = quoteHref(config.askHref, crop, input.areaHa);
   }
 
-  root.querySelectorAll<HTMLInputElement>('input[name=crop]').forEach((r) => r.addEventListener('change', () => { applyCropDefaults(); calc(); recolour(); }));
-  [ha, yieldIn, priceIn, gainIn].forEach((el) => el.addEventListener('input', calc));
+  radios.forEach((radio) => radio.addEventListener('change', () => { applyCropDefaults(); calc(); }));
+  [area, yieldInput, priceInput, gainInput].forEach((input) => input.addEventListener('input', calc));
+  form.addEventListener('submit', (event) => event.preventDefault());
+
+  // Links from elsewhere may carry ?crop=…: whitelisted in src/lib/params.ts.
+  const prefill = readPrefill(location.search);
+  if (prefill.crop) radios.forEach((radio) => (radio.checked = radio.value === prefill.crop));
+  applyCropDefaults();
+  calc();
 
   // ---- Map ----
   const L: typeof Leaflet = (await import('leaflet')).default;
-  const map = L.map($<HTMLElement>('[data-map]'), { scrollWheelZoom: false, zoomControl: true, attributionControl: true });
-  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-    maxZoom: 18,
-    attribution: 'Imagery &copy; Esri, Maxar, Earthstar Geographics',
-  }).addTo(map);
+  const map = L.map(mapElement, { scrollWheelZoom: false, zoomControl: false });
+  L.control.zoom({ zoomInTitle: config.zoomIn, zoomOutTitle: config.zoomOut }).addTo(map);
+  map.attributionControl.setPrefix(LEAFLET_CREDIT);
+  L.tileLayer(TILE_URL, { maxZoom: MAX_ZOOM, attribution: TILE_ATTRIBUTION }).addTo(map);
 
   let field: Leaflet.Polygon | null = null;
-  let label: Leaflet.Tooltip | null = null;
   let drawing = false;
-  let pts: LatLng[] = [];
-  let preview: Leaflet.Polyline | null = null;
-  let markers: Leaflet.CircleMarker[] = [];
+  let corners: LatLng[] = [];
+  let draftLine: Leaflet.Polyline | null = null;
+  let cornerMarkers: Leaflet.CircleMarker[] = [];
 
-  const colour = () => cfg.colors[crop()];
-  const recolour = () => field?.setStyle({ color: '#f6ebcc', fillColor: colour() });
-
-  const setField = (p: LatLng[], fit = true, name?: string) => {
+  const removeField = () => {
     field?.remove();
-    field = L.polygon(p, { color: '#f6ebcc', weight: 2.5, fillColor: colour(), fillOpacity: 0.35 }).addTo(map);
-    if (name) field.bindTooltip(name, { permanent: true, direction: 'center', className: 'fc-label' });
-    const a = areaHa(p);
-    ha.value = String(Math.round(a * 10) / 10);
-    set('mapArea', `${n1.format(a)} ha`);
-    if (fit) map.fitBounds(field.getBounds(), { padding: [40, 40] });
+    field = null;
+  };
+
+  const setField = (points: LatLng[], options: { fit: boolean; name?: string }) => {
+    removeField();
+    field = L.polygon(points, { className: 'field-shape' }).addTo(map);
+    if (options.name) {
+      // An element, not a string: Leaflet would parse a string as HTML.
+      const label = document.createElement('span');
+      label.textContent = options.name;
+      field.bindTooltip(label, { permanent: true, direction: 'center', className: 'field-label' });
+    }
+    const hectares = polygonAreaHa(points);
+    area.value = String(round(hectares, 1));
+    showMapArea(hectares);
+    if (options.fit) map.fitBounds(field.getBounds(), { padding: FIT_PADDING });
     calc();
   };
-  void label;
 
-  const clearDraft = () => { preview?.remove(); preview = null; markers.forEach((m) => m.remove()); markers = []; pts = []; };
+  const clearDraft = () => {
+    draftLine?.remove();
+    draftLine = null;
+    cornerMarkers.forEach((marker) => marker.remove());
+    cornerMarkers = [];
+    corners = [];
+  };
+
+  const setDrawing = (on: boolean) => {
+    drawing = on;
+    mapElement.classList.toggle('is-drawing', on);
+    if (on) map.doubleClickZoom.disable();
+    else map.doubleClickZoom.enable();
+    buttons.draw.hidden = on;
+    buttons.finish.hidden = !on;
+  };
+
   const stopDrawing = () => {
-    drawing = false; clearDraft();
-    map.getContainer().style.cursor = '';
-    map.doubleClickZoom.enable();
-    btn('finish').hidden = true; btn('draw').hidden = false;
-    hint.textContent = cfg.t.hintIdle;
+    clearDraft();
+    setDrawing(false);
   };
+
   const finish = () => {
-    if (pts.length < 3) return;
-    const p = pts.slice();
+    if (corners.length < MIN_CORNERS) return;
+    const points = corners.slice();
     stopDrawing();
-    setField(p, false);
+    setField(points, { fit: false });
+    hint.textContent = config.hintDrawn;
+    buttons.draw.focus();
   };
 
-  map.on('click', (e: Leaflet.LeafletMouseEvent) => {
+  const showExample = () => {
+    stopDrawing();
+    setField(exampleField, { fit: true, name: config.exampleFarm });
+    hint.textContent = config.hintIdle;
+  };
+
+  map.on('click', (event: Leaflet.LeafletMouseEvent) => {
     if (!drawing) return;
-    pts.push([e.latlng.lat, e.latlng.lng]);
-    const m = L.circleMarker(e.latlng, { radius: 6, color: '#22170f', weight: 2, fillColor: '#f6ebcc', fillOpacity: 1 }).addTo(map);
-    if (markers.length === 0) m.on('click', (ev) => { L.DomEvent.stopPropagation(ev); finish(); });
-    markers.push(m);
-    preview?.remove();
-    preview = L.polyline(pts, { color: '#f6ebcc', weight: 2, dashArray: '6 6' }).addTo(map);
-    if (pts.length >= 3) set('mapArea', `${n1.format(areaHa(pts))} ha`);
+    corners.push([event.latlng.lat, event.latlng.lng]);
+    const marker = L.circleMarker(event.latlng, { radius: 6, className: 'field-corner' }).addTo(map);
+    // Clicking the first corner again closes the shape.
+    if (cornerMarkers.length === 0) {
+      marker.on('click', (click) => {
+        L.DomEvent.stopPropagation(click);
+        finish();
+      });
+    }
+    cornerMarkers.push(marker);
+    draftLine?.remove();
+    draftLine = L.polyline(corners, { className: 'field-draft' }).addTo(map);
+    showMapArea(polygonAreaHa(corners));
   });
 
-  btn('draw').addEventListener('click', () => {
-    field?.remove(); field = null; clearDraft();
-    drawing = true;
-    map.getContainer().style.cursor = 'crosshair';
-    map.doubleClickZoom.disable();
-    btn('draw').hidden = true; btn('finish').hidden = false;
-    hint.textContent = cfg.t.hintDrawing;
-    set('mapArea', '–');
-    btn('finish').focus();
+  buttons.draw.addEventListener('click', () => {
+    removeField();
+    clearDraft();
+    setDrawing(true);
+    hint.textContent = config.hintDrawing;
+    showMapArea(0);
+    buttons.finish.focus();
   });
-  btn('finish').addEventListener('click', finish);
-  btn('clear').addEventListener('click', () => { stopDrawing(); field?.remove(); field = null; set('mapArea', '–'); });
-  btn('example').addEventListener('click', () => { stopDrawing(); setField(cfg.exampleField, true, cfg.t.exampleFarm); });
+  buttons.finish.addEventListener('click', finish);
+  buttons.clear.addEventListener('click', () => {
+    stopDrawing();
+    removeField();
+    showMapArea(0);
+    hint.textContent = config.hintEmpty;
+  });
+  buttons.example.addEventListener('click', showExample);
 
-  applyCropDefaults();
-  const pre = new URLSearchParams(location.search);
-  if (pre.get('crop')) { const r = root.querySelector<HTMLInputElement>(`input[name=crop][value="${pre.get('crop')}"]`); if (r) { r.checked = true; applyCropDefaults(); } }
-  setField(cfg.exampleField, true, cfg.t.exampleFarm);
+  showExample();
 }

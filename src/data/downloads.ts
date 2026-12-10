@@ -1,0 +1,15 @@
+/** File names of the PDFs in public/downloads/. Shared by the pages and scripts/make-downloads.mjs. */
+import type { Lang } from '../i18n/config';
+
+export const DOWNLOADS_DIR = '/downloads';
+
+export const downloadFiles = {
+  resultSheet: (lang: Lang) => `agrommm-result-sheet-${lang}.pdf`,
+  technicalSheet: (lang: Lang) => `agrommm-technical-sheet-${lang}.pdf`,
+  certificate: () => 'agrommm-certificate-placeholder.pdf',
+} as const;
+
+export type DownloadKey = keyof typeof downloadFiles;
+
+export const downloadHref = (key: DownloadKey, lang: Lang): string =>
+  `${DOWNLOADS_DIR}/${downloadFiles[key](lang)}`;

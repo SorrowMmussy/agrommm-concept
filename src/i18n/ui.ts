@@ -1,11 +1,17 @@
 /**
  * ALL SITE COPY lives here, Lithuanian (default) and English side by side.
  * Edit words here only. Invented numbers live in src/data/example-data.ts.
+ *
+ * `{name}` in a string is a placeholder: the page fills it in with a number
+ * from the data files (see `fill` in src/lib/format.ts).
  */
 import type { CropId } from '../data/crops';
+import type { NutrientGroup, NutrientSymbol } from '../data/nutrients';
+import type { CostKey } from '../lib/field-economics';
+import type { FormError } from '../lib/forms';
+import type { Lang } from './config';
 
-export type Lang = 'lt' | 'en';
-export const langs: Lang[] = ['lt', 'en'];
+export { langs, type Lang } from './config';
 
 type CropCopy = {
   name: string;
@@ -22,7 +28,10 @@ const lt = {
     siteName: 'Agro MMM',
     description: 'Biologiniai dirvožemio papildai pagal kultūrą: geresnė dirvos struktūra, stipresnės šaknys, mažesni azoto ir fosforo nuostoliai.',
   },
+  /** This language, as the language switch shows it on the other languages' pages. */
+  lang: { short: 'LT', switchTo: 'Perjungti į lietuvių kalbą' },
   banner: {
+    label: 'Peržiūros pranešimas',
     text: 'Koncepcinė peržiūra, paruošta Agro MMM. Tai ne oficiali svetainė.',
     dismiss: 'Uždaryti pranešimą',
   },
@@ -37,19 +46,13 @@ const lt = {
     contact: 'Kontaktai',
     menu: 'Meniu',
     close: 'Uždaryti meniu',
-    switchLabel: 'Switch to English',
-    switchShort: 'EN',
     skip: 'Pereiti prie turinio',
     main: 'Pagrindinis meniu',
+    breadcrumb: 'Naršymo kelias',
   },
   example: { tag: 'Pavyzdys', data: 'Pavyzdiniai duomenys' },
   common: {
-    perHa: '/ha',
-    kgPerHa: 'kg/ha',
-    gPerHa: 'g/ha',
-    tPerHa: 't/ha',
-    eurPerHa: '€/ha',
-    readMore: 'Plačiau apie',
+    units: { ha: 'ha', kg: 'kg', t: 't', perHa: '/ha', gPerHa: 'g/ha', tPerHa: 't/ha' },
     askAgronomist: 'Klausti agronomo',
     showTable: 'Rodyti duomenis lentele',
     control: 'Kontrolė (be papildo)',
@@ -93,16 +96,16 @@ const lt = {
       title: 'Ką sako ūkininkai',
       prev: 'Ankstesnis atsiliepimas',
       next: 'Kitas atsiliepimas',
-      of: 'iš',
+      status: '{n} iš {total}',
     },
     nutrients: {
       title: 'Subalansuotos maisto medžiagos',
       intro: 'Papildas ne pakeičia trąšas, o padeda augalui pasisavinti šias 12 medžiagų iš dirvos ir trąšų.',
-      groups: { macro: 'Pagrindinės', secondary: 'Antrinės', micro: 'Mikroelementai' },
+      groups: { macro: 'Pagrindinės', secondary: 'Antrinės', micro: 'Mikroelementai' } satisfies Record<NutrientGroup, string>,
       names: {
         N: 'Azotas', P: 'Fosforas', K: 'Kalis', Ca: 'Kalcis', Mg: 'Magnis', S: 'Siera',
         Fe: 'Geležis', Zn: 'Cinkas', Cu: 'Varis', Mn: 'Manganas', B: 'Boras', Mo: 'Molibdenas',
-      },
+      } satisfies Record<NutrientSymbol, string>,
     },
     events: {
       title: 'Susitikime parodose',
@@ -287,18 +290,19 @@ const lt = {
     lead: 'Pasirinkite kultūrą ir įveskite plotą. Pamatysite, kiek papildo reikės ir apytikslę kainą.',
     crop: 'Kultūra',
     hectares: 'Plotas, ha',
-    hectaresHint: 'Nuo 1 iki 10 000 ha.',
-    hectaresError: 'Įveskite skaičių nuo 1 iki 10 000.',
+    hectaresHint: 'Nuo {min} iki {max} ha.',
+    hectaresError: 'Įveskite skaičių nuo {min} iki {max}.',
     resultTitle: 'Apytikslis skaičiavimas',
     amount: 'Reikės papildo',
     packs: 'Pakuočių',
+    packsValue: '{packs} × {size}',
     perHa: 'Kaina hektarui',
     discount: 'Kiekio nuolaida',
     total: 'Iš viso',
     vatNote: 'Kainos be PVM. Galutinę kainą patvirtins vadybininkas.',
     quote: 'Gauti tikslų pasiūlymą',
     discountsTitle: 'Kiekio nuolaidos',
-    discountFrom: 'nuo',
+    discountLine: 'nuo {area}: {pct}',
   },
   field: {
     title: 'Skaičiavimas žemėlapyje',
@@ -313,6 +317,10 @@ const lt = {
     example: 'Pavyzdinis laukas',
     hintIdle: 'Rodomas pavyzdinis laukas. Spauskite „Brėžti naują lauką“, kad pažymėtumėte savo.',
     hintDrawing: 'Spauskite žemėlapyje lauko kampus. Baigę spauskite „Baigti brėžti“ arba pirmąjį tašką.',
+    hintDrawn: 'Laukas pažymėtas. Plotą galite pataisyti ranka.',
+    hintEmpty: 'Laukas nepažymėtas. Nubrėžkite jį arba įveskite plotą ranka.',
+    zoomIn: 'Priartinti',
+    zoomOut: 'Nutolinti',
     exampleFarm: 'Pavyzdinis ūkis, Joniškio r.',
     area: 'Lauko plotas',
     manual: 'Plotas, ha',
@@ -321,11 +329,12 @@ const lt = {
     yield: 'Įprastas derlius, t/ha',
     price: 'Supirkimo kaina, €/t',
     gain: 'Derliaus padidėjimas su papildu',
-    gainNote: 'Gamintojo duomenimis, derlius didėja vidutiniškai 10–30 %.',
+    gainNote: 'Gamintojo duomenimis, derlius didėja vidutiniškai {min}–{max} %.',
     costsTitle: 'Sąnaudos hektarui',
-    costs: { seed: 'Sėkla', fertiliser: 'Trąšos', protection: 'Augalų apsauga', machinery: 'Technika ir kuras', other: 'Kita (džiovinimas, draudimas)' },
+    costItem: 'Sąnaudų eilutė',
+    costs: { seed: 'Sėkla', fertiliser: 'Trąšos', protection: 'Augalų apsauga', machinery: 'Technika ir kuras', other: 'Kita (džiovinimas, draudimas)' } satisfies Record<CostKey, string>,
     supplement: 'Agro MMM papildas',
-    supplementNote: 'Papildo kaina 450 €/kg be PVM.',
+    supplementNote: 'Papildo kaina {price} už kg be PVM.',
     compareTitle: 'Visam laukui',
     without: 'Be papildo',
     with: 'Su papildu',
@@ -402,6 +411,7 @@ const lt = {
     formIntro: 'Kuo daugiau papasakosite apie lauką, tuo tikslesnį patarimą gausite.',
     mapTitle: 'Kur mus rasti',
     mapAlt: 'Lietuvos žemėlapis, pažymėtas Alytaus rajonas.',
+    mapPlace: 'Alytaus r.',
     mapNote: 'Žemėlapio vieta. Tikras žemėlapis bus pridėtas paleidžiant svetainę.',
   },
   form: {
@@ -416,10 +426,14 @@ const lt = {
     messagePh: 'Pvz.: 120 ha žieminių kviečių, priesmėlis, pavasarį buvo sausra.',
     optional: 'neprivaloma',
     submit: 'Siųsti',
-    success: 'Ačiū! Gavome jūsų žinutę. Agronomas susisieks per vieną darbo dieną.',
+    success: 'Ačiū. Gavome jūsų žinutę. Agronomas susisieks per vieną darbo dieną.',
     demoNote: 'Tai peržiūra: forma nieko neišsiunčia.',
-    required: 'Užpildykite šį lauką.',
-    contactRequired: 'Nurodykite telefoną arba el. paštą.',
+    contactHint: 'Užtenka vieno: telefono arba el. pašto.',
+    errors: {
+      required: 'Užpildykite šį lauką.',
+      either: 'Nurodykite telefoną arba el. paštą.',
+      email: 'Patikrinkite el. pašto adresą, pvz., vardas@ukis.lt.',
+    } satisfies Record<FormError, string>,
     privacy: 'Jūsų duomenis naudosime tik atsakyti į šį klausimą.',
   },
   footer: {
@@ -429,14 +443,33 @@ const lt = {
     contact: 'Kontaktai',
   },
   notFound: { title: 'Puslapis nerastas', text: 'Šio puslapio nėra.', home: 'Grįžti į pradžią' },
+  /** Words of the PDFs built by scripts/make-downloads.mjs. */
+  pdf: {
+    exampleMark: 'Pavyzdiniai duomenys',
+    exampleNote: 'Visi skaičiai šiame dokumente yra pavyzdiniai ir bus pakeisti tikrais bandymų duomenimis.',
+    previewNote: 'Koncepcinė peržiūra, paruošta Agro MMM. Ne oficialus dokumentas.',
+    resultSheet: 'Lauko bandymų suvestinė',
+    technicalSheet: 'Techninis aprašas',
+    composition: 'Sudėtis (Grand Mix)',
+    dryMatter: 'Sausosios medžiagos',
+    doses: 'Normos ir kainos',
+    doseCols: { product: 'Produktas', dose: 'Norma, kg/ha', price: 'Kaina, €/kg be PVM' },
+    storage: 'Laikymas: sausoje, vėsioje vietoje, uždarytoje pakuotėje. Nemaišyti su fungicidais tame pačiame bake.',
+    certificate: 'Čia bus tikro registracijos liudijimo kopija.',
+  },
 };
 
-const en: typeof lt = {
+/** Shape every language must fill in. A missing or extra key is a type error. */
+export type Copy = typeof lt;
+
+const en: Copy = {
   meta: {
     siteName: 'Agro MMM',
     description: 'Crop-specific biological soil supplements: better soil structure, stronger roots, lower nitrogen and phosphorus losses.',
   },
+  lang: { short: 'EN', switchTo: 'Switch to English' },
   banner: {
+    label: 'Preview notice',
     text: 'Concept preview prepared for Agro MMM, not the official website.',
     dismiss: 'Dismiss notice',
   },
@@ -451,19 +484,13 @@ const en: typeof lt = {
     contact: 'Contact',
     menu: 'Menu',
     close: 'Close menu',
-    switchLabel: 'Perjungti į lietuvių kalbą',
-    switchShort: 'LT',
     skip: 'Skip to content',
     main: 'Main menu',
+    breadcrumb: 'Breadcrumb',
   },
   example: { tag: 'Example', data: 'Example data' },
   common: {
-    perHa: '/ha',
-    kgPerHa: 'kg/ha',
-    gPerHa: 'g/ha',
-    tPerHa: 't/ha',
-    eurPerHa: '€/ha',
-    readMore: 'Read more about',
+    units: { ha: 'ha', kg: 'kg', t: 't', perHa: '/ha', gPerHa: 'g/ha', tPerHa: 't/ha' },
     askAgronomist: 'Ask an agronomist',
     showTable: 'Show the data as a table',
     control: 'Control (untreated)',
@@ -507,7 +534,7 @@ const en: typeof lt = {
       title: 'What farmers say',
       prev: 'Previous testimonial',
       next: 'Next testimonial',
-      of: 'of',
+      status: '{n} of {total}',
     },
     nutrients: {
       title: 'Nutrients, balanced',
@@ -701,18 +728,19 @@ const en: typeof lt = {
     lead: 'Pick a crop and enter your area. You will see how much product you need and an estimated cost.',
     crop: 'Crop',
     hectares: 'Area, ha',
-    hectaresHint: 'From 1 to 10,000 ha.',
-    hectaresError: 'Enter a number from 1 to 10,000.',
+    hectaresHint: 'From {min} to {max} ha.',
+    hectaresError: 'Enter a number from {min} to {max}.',
     resultTitle: 'Estimate',
     amount: 'Product needed',
     packs: 'Packs',
+    packsValue: '{packs} × {size}',
     perHa: 'Cost per hectare',
     discount: 'Volume discount',
     total: 'Total',
     vatNote: 'Prices exclude VAT. Our sales team confirms the final price.',
-    quote: 'Request exact quote',
+    quote: 'Request an exact quote',
     discountsTitle: 'Volume discounts',
-    discountFrom: 'from',
+    discountLine: 'from {area}: {pct}',
   },
   field: {
     title: 'Map calculation',
@@ -727,6 +755,10 @@ const en: typeof lt = {
     example: 'Example field',
     hintIdle: 'An example field is shown. Press "Draw a new field" to mark your own.',
     hintDrawing: 'Click the corners of your field on the map. Press "Finish drawing" or the first point when done.',
+    hintDrawn: 'Field marked. You can correct the area by hand.',
+    hintEmpty: 'No field marked. Draw one or type the area in by hand.',
+    zoomIn: 'Zoom in',
+    zoomOut: 'Zoom out',
     exampleFarm: 'Example farm, Joniškis district',
     area: 'Field area',
     manual: 'Area, ha',
@@ -735,11 +767,12 @@ const en: typeof lt = {
     yield: 'Usual yield, t/ha',
     price: 'Selling price, €/t',
     gain: 'Yield increase with the supplement',
-    gainNote: 'The manufacturer reports an average yield increase of 10–30 %.',
+    gainNote: 'The manufacturer reports an average yield increase of {min}–{max}%.',
     costsTitle: 'Costs per hectare',
+    costItem: 'Cost item',
     costs: { seed: 'Seed', fertiliser: 'Fertiliser', protection: 'Plant protection', machinery: 'Machinery and fuel', other: 'Other (drying, insurance)' },
     supplement: 'Agro MMM supplement',
-    supplementNote: 'Supplement price 450 €/kg excl. VAT.',
+    supplementNote: 'Supplement price {price} per kg, excl. VAT.',
     compareTitle: 'For the whole field',
     without: 'Without supplement',
     with: 'With supplement',
@@ -816,6 +849,7 @@ const en: typeof lt = {
     formIntro: 'The more you tell us about the field, the more precise the advice.',
     mapTitle: 'Where to find us',
     mapAlt: 'Map of Lithuania with Alytus district marked.',
+    mapPlace: 'Alytus district',
     mapNote: 'Map placeholder. A real map will be added when the site goes live.',
   },
   form: {
@@ -832,8 +866,12 @@ const en: typeof lt = {
     submit: 'Send',
     success: 'Thank you. We have your message. An agronomist will reply within one working day.',
     demoNote: 'This is a preview: the form does not send anything.',
-    required: 'Fill in this field.',
-    contactRequired: 'Give a phone number or an email address.',
+    contactHint: 'One is enough: phone or email.',
+    errors: {
+      required: 'Fill in this field.',
+      either: 'Give a phone number or an email address.',
+      email: 'Check the email address, for example name@farm.lt.',
+    },
     privacy: 'We use your details only to answer this question.',
   },
   footer: {
@@ -843,10 +881,25 @@ const en: typeof lt = {
     contact: 'Contact',
   },
   notFound: { title: 'Page not found', text: 'This page does not exist.', home: 'Back to home' },
+  pdf: {
+    exampleMark: 'Example data',
+    exampleNote: 'Every figure in this document is example data and will be replaced with real trial data.',
+    previewNote: 'Concept preview prepared for Agro MMM. Not an official document.',
+    resultSheet: 'Field trial result sheet',
+    technicalSheet: 'Technical sheet',
+    composition: 'Composition (Grand Mix)',
+    dryMatter: 'Dry matter',
+    doses: 'Doses and prices',
+    doseCols: { product: 'Product', dose: 'Dose, kg/ha', price: 'Price, €/kg excl. VAT' },
+    storage: 'Storage: cool, dry place, in the closed pack. Do not tank-mix with fungicides.',
+    certificate: 'A copy of the real registration certificate goes here.',
+  },
 };
 
-export const ui = { lt, en };
-export const t = (lang: Lang) => ui[lang];
+export const ui: Record<Lang, Copy> = { lt, en };
+
+/** The copy of one language. */
+export const t = (lang: Lang): Copy => ui[lang];
 
 /** Company facts (not invented). */
 export const company = {
