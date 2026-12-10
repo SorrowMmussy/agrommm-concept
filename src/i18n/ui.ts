@@ -282,7 +282,7 @@ const lt = {
       faq: [
         { q: 'Ar tinka CBD kanapėms?', a: 'Taip, papildas tinka visų rūšių pramoninėms kanapėms.' },
         { q: 'Ar galima naudoti ekologiniame ūkyje?', a: 'Taip, sudėtyje nėra sintetinių medžiagų.' },
-        { q: 'Kada geriausia sėti?', a: 'Kai dirva įšyla iki 8–10 °C. Tada mikroorganizmai įsikuria greičiausiai.' },
+        { q: 'Kada geriausia sėti?', a: 'Kai dirva įšyla iki {from}–{to} °C. Tada mikroorganizmai įsikuria greičiausiai.' },
       ],
     },
   } satisfies Record<CropId, CropCopy>,
@@ -447,7 +447,7 @@ const lt = {
   },
   timing: {
     title: 'Ar laikas naudoti?',
-    lead: 'Mikroorganizmai geriausiai įsikuria, kai dirva įšyla iki 8–10 °C. Pasirinkite rajoną ir pamatysite, kurios artimiausios dienos tinka.',
+    lead: 'Mikroorganizmai geriausiai įsikuria, kai dirva įšyla iki {from}–{to} °C. Pasirinkite rajoną ir pamatysite, kurios artimiausios dienos tinka.',
     homeIntro: 'Pasirinkite rajoną: parodysime dirvos temperatūrą 6 cm gylyje ir artimiausių dienų vertinimą.',
     place: 'Rajono centras',
     placeChoose: 'Pasirinkite',
@@ -883,7 +883,7 @@ const en: Copy = {
       faq: [
         { q: 'Does it suit CBD hemp?', a: 'Yes, it suits all types of industrial hemp.' },
         { q: 'Can I use it on an organic farm?', a: 'Yes, it contains no synthetic substances.' },
-        { q: 'When is the best time to sow?', a: 'When the soil warms to 8–10 °C. That is when the microbes settle fastest.' },
+        { q: 'When is the best time to sow?', a: 'When the soil warms to {from}–{to} °C. That is when the microbes settle fastest.' },
       ],
     },
   },
@@ -1048,7 +1048,7 @@ const en: Copy = {
   },
   timing: {
     title: 'Is it time to apply?',
-    lead: 'The microbes settle best once the soil warms to about 8–10 °C. Pick your district to see which of the coming days are suitable.',
+    lead: 'The microbes settle best once the soil warms to about {from}–{to} °C. Pick your district to see which of the coming days are suitable.',
     homeIntro: 'Pick your district to see the soil temperature at 6 cm and a verdict for the coming days.',
     place: 'District centre',
     placeChoose: 'Choose',

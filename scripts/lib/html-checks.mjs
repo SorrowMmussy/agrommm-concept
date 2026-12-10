@@ -95,6 +95,28 @@ export function referencesOf(html) {
   return { internal, external };
 }
 
+/** A copy placeholder such as `{from}` that was never filled in. */
+const PLACEHOLDER = /\{[a-z]\w*\}/gi;
+/** Attributes whose text a visitor sees or hears. */
+const TEXT_ATTRIBUTES = ['alt', 'title', 'aria-label', 'placeholder'];
+
+/**
+ * Placeholders left in what a visitor reads: the text of the page, the description and the
+ * text attributes. Data attributes (words a script fills in later) are not read; pass the
+ * HTML without its scripts.
+ * @param {string} html
+ * @returns {string[]}
+ */
+export function unfilledPlaceholders(html) {
+  const texts = [html.replace(/<[^>]*>/g, ' ')];
+  for (const tag of html.matchAll(/<[a-z][\w-]*\b[^>]*>/gi)) {
+    const attributes = attributesOf(tag[0]);
+    for (const key of TEXT_ATTRIBUTES) texts.push(String(attributes[key] ?? ''));
+    if (attributes.name === 'description') texts.push(String(attributes.content ?? ''));
+  }
+  return [...new Set(texts.flatMap((text) => text.match(PLACEHOLDER) ?? []))];
+}
+
 const REQUIRED_CSP = ["default-src 'self'", "base-uri 'self'", "form-action 'none'", "object-src 'none'"];
 
 /**
@@ -139,6 +161,7 @@ export function pageProblems(html, context) {
   }
   if (/<[a-z][^>]*\sstyle="/i.test(body)) problems.push('an element has an inline style attribute (the CSP would block it)');
   if (/<[a-z][^>]*\son[a-z]+="/i.test(body)) problems.push('an element has an inline event handler (the CSP would block it)');
+  for (const placeholder of unfilledPlaceholders(body)) problems.push(`the copy placeholder ${placeholder} was not filled in`);
 
   const { external } = referencesOf(html);
   for (const { tag, url, attributes } of external) {

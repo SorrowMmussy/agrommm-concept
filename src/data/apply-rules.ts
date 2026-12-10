@@ -6,12 +6,15 @@
  */
 import type { ApplyRules, ForecastRequest } from '../lib/apply-timing';
 
+/**
+ * The microbes settle best once the soil (6 cm deep) is about this warm, °C. The page
+ * text names the range ("8–10 °C"); the verdict "Wait" uses its lower end.
+ */
+export const settleSoilTempC = { from: 8, to: 10 } as const;
+
 export const applyRules: ApplyRules = {
-  /**
-   * The microbes settle best once the soil is about 8–10 °C. A day whose mean
-   * soil temperature (6 cm deep) is below this gets the verdict "Wait".
-   */
-  minSoilTempC: 8,
+  /** A day whose mean soil temperature (6 cm deep) is below this gets the verdict "Wait". */
+  minSoilTempC: settleSoilTempC.from,
   /**
    * More rain than this in one day (mm) can wash a fresh application away and
    * keeps the sprayer off the field. Such a day gets "Rain risk".

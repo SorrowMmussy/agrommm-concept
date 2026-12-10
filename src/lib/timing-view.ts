@@ -56,6 +56,12 @@ export interface TimingConfig {
 type Units = TimingConfig['units'];
 
 /** A temperature with one decimal and its unit: `6,4 °C`. */
+/** Values for copy that names the soil warmth range: `{from}–{to} °C` (the range is in src/data/apply-rules.ts). */
+export const soilRangeValues = (range: { from: number; to: number }, f: Formatters): { from: string; to: string } => ({
+  from: f.num(range.from),
+  to: f.num(range.to),
+});
+
 export const tempText = (value: number | null, f: Formatters, config: Pick<TimingConfig, 'units' | 'noData'>): string =>
   value === null ? config.noData : `${f.fixed(value, 1)} ${config.units.celsius}`;
 

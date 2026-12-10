@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { applyRules, soilScaleC } from '../../src/data/apply-rules';
+import { applyRules, settleSoilTempC, soilScaleC } from '../../src/data/apply-rules';
 import { langs } from '../../src/i18n/config';
 import { t } from '../../src/i18n/ui';
 import { outlook, parseForecast, verdicts, type DayOutlook, type ForecastHour } from '../../src/lib/apply-timing';
 import { clockTime, dayLabel, monthNames, sentenceCase, shortDate } from '../../src/lib/dates';
 import { chartModel, linePath, linearScale, nearestHour, niceStep, scaleShare, ticksFor, CHART } from '../../src/lib/forecast-chart';
 import { fill, formatters } from '../../src/lib/format';
-import { dayTexts, nextText, rangeText, summaryText, tempText, timingErrors, todayTexts, type TimingConfig } from '../../src/lib/timing-view';
+import { dayTexts, nextText, rangeText, soilRangeValues, summaryText, tempText, timingErrors, todayTexts, type TimingConfig } from '../../src/lib/timing-view';
 
 const plain = (text: string) => text.replace(/[  ]/g, ' ');
 
@@ -75,6 +75,26 @@ describe('words of a date', () => {
     expect(clockTime(lateEvening, 'lt', 'Europe/Vilnius')).toBe('00:30');
     expect(shortDate(lateEvening, 'lt', 'Europe/Vilnius')).toBe('2026-12-11');
     expect(shortDate(lateEvening, 'en', 'Europe/Vilnius')).toBe('11/12/2026');
+  });
+});
+
+describe('soil warmth in the copy', () => {
+  it('is the range of the rules, and the verdict uses its lower end', () => {
+    expect(applyRules.minSoilTempC).toBe(settleSoilTempC.from);
+    expect(settleSoilTempC.to).toBeGreaterThan(settleSoilTempC.from);
+  });
+  it('is filled into the lead of the page and the hemp answer from the rules', () => {
+    const range = `${settleSoilTempC.from}–${settleSoilTempC.to} °C`;
+    for (const lang of langs) {
+      const values = soilRangeValues(settleSoilTempC, formatters(lang));
+      expect(fill(t(lang).timing.lead, values)).toContain(range);
+      expect(t(lang).crops.hemp.faq.map((item) => fill(item.a, values)).join(' ')).toContain(range);
+    }
+  });
+  it('never types a temperature into the copy: it comes from src/data/apply-rules.ts', () => {
+    const texts = (value: unknown): string[] =>
+      typeof value === 'string' ? [value] : value && typeof value === 'object' ? Object.values(value).flatMap(texts) : [];
+    for (const lang of langs) for (const text of texts(t(lang))) expect(text).not.toMatch(/\d\s*°C/);
   });
 });
 

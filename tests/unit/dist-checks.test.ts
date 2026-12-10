@@ -48,6 +48,9 @@ describe('pageProblems', () => {
     ['an external link with only noopener', (h: string) => h.replace('noopener noreferrer', 'noopener'), /noopener noreferrer/],
     ['a script from another origin', (h: string) => h.replace('src="/_astro/a.js"', 'src="https://cdn.example.com/a.js"'), /another origin/],
     ['a stylesheet from another origin', (h: string) => h.replace('href="/_astro/a.css"', 'href="https://fonts.example.com/a.css"'), /another origin/],
+    ['a placeholder left in the text', (h: string) => h.replace('Peržiūra', 'Dirva įšyla iki {from}–{to} °C'), /\{from\}.*\n.*\{to\}/],
+    ['a placeholder left in the description', (h: string) => h.replace('<title>', '<meta name="description" content="Iki {from} °C"><title>'), /\{from\}/],
+    ['a placeholder left in a label', (h: string) => h.replace('<a href="/rezultatai/#trials">', '<a href="/rezultatai/#trials" aria-label="{n} bandymai">'), /\{n\}/],
     ['a script from a host that only starts like the site', (h: string) => h.replace('src="/_astro/a.js"', 'src="https://agrommmdemo.denaskinderis.lt.evil.example/a.js"'), /another origin/],
   ])('reports %s', (_name, change, expected) => {
     expect(pageProblems(page(change), context).join('\n')).toMatch(expected);
@@ -57,6 +60,11 @@ describe('pageProblems', () => {
     const untagged = page((h) => h.replace('<span class="example-tag">Pavyzdys</span>', ''));
     expect(pageProblems(untagged, context)).toEqual([]);
     expect(pageProblems(untagged, { ...context, needsExampleTag: true }).join()).toMatch(/Example/);
+  });
+
+  it('leaves placeholders in data attributes and scripts alone: a script fills them in', () => {
+    const withData = page((h) => h.replace('<div id="preview-banner">', '<div id="preview-banner" data-count="{&quot;count&quot;:&quot;{n} iš {total}&quot;}">').replace('try{}', 'try{"{n}"}'));
+    expect(pageProblems(withData, context)).toEqual([]);
   });
 
   it('allows absolute links to the site itself (hreflang alternates)', () => {

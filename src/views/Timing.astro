@@ -4,11 +4,12 @@ import Icon from '../components/Icon.astro';
 import PageHero from '../components/PageHero.astro';
 import VerdictIcon from '../components/VerdictIcon.astro';
 import Layout from '../layouts/Layout.astro';
-import { applyRules } from '../data/apply-rules';
+import { applyRules, settleSoilTempC } from '../data/apply-rules';
 import type { Lang } from '../i18n/config';
 import { cropsHref } from '../i18n/routes';
 import { t } from '../i18n/ui';
 import { fill, formatters } from '../lib/format';
+import { soilRangeValues } from '../lib/timing-view';
 
 interface Props {
   lang: Lang;
@@ -21,11 +22,13 @@ const limits = {
   limit: f.unit(applyRules.minSoilTempC, c.common.units.celsius),
   rainLimit: f.unit(applyRules.heavyRainMm, c.common.units.mm),
 };
+/** The lead names the soil warmth range of the rules, so the text follows if the rule changes. */
+const lead = fill(w.lead, soilRangeValues(settleSoilTempC, f));
 /** The verdicts the page explains, in the order a farmer hopes for them. */
 const explained = ['good', 'wait', 'rain'] as const;
 ---
-<Layout lang={lang} route={{ page: 'timing' }} title={w.title} description={w.lead}>
-  <PageHero title={w.title} lead={w.lead} />
+<Layout lang={lang} route={{ page: 'timing' }} title={w.title} description={lead}>
+  <PageHero title={w.title} lead={lead} />
 
   <section aria-label={w.title} class="py-12 md:py-16">
     <div class="wrap">

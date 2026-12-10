@@ -7,13 +7,15 @@ import SectionHeader from '../components/SectionHeader.astro';
 import SoilDivider from '../components/SoilDivider.astro';
 import Layout from '../layouts/Layout.astro';
 import { cropIds, type CropId } from '../data/crops';
+import { settleSoilTempC } from '../data/apply-rules';
 import { cropYields, pricing } from '../data/example-data';
 import type { Lang } from '../i18n/config';
 import { askHref, cropHref, cropsHref, href } from '../i18n/routes';
 import { t } from '../i18n/ui';
-import { formatters } from '../lib/format';
+import { fill, formatters } from '../lib/format';
 import { quoteHref } from '../lib/params';
 import { costPerHa } from '../lib/pricing';
+import { soilRangeValues } from '../lib/timing-view';
 
 interface Props {
   lang: Lang;
@@ -27,6 +29,8 @@ const price = pricing[id];
 const seasons = cropYields[id];
 const f = formatters(lang);
 const GRAMS_PER_KG = 1000;
+/** An answer may name the soil warmth of the rules (`{from}–{to} °C`): it follows src/data/apply-rules.ts. */
+const soilRange = soilRangeValues(settleSoilTempC, f);
 ---
 <Layout lang={lang} route={{ page: 'crop', crop: id }} title={copy.name} description={copy.lead}>
   <div data-crop={id}>
@@ -122,7 +126,7 @@ const GRAMS_PER_KG = 1000;
                 {item.q}
                 <Icon name="expand" class="transition-transform duration-(--dur-2) group-open:rotate-180" />
               </summary>
-              <p class="max-w-2xl pb-5 text-soil-800">{item.a}</p>
+              <p class="max-w-2xl pb-5 text-soil-800">{fill(item.a, soilRange)}</p>
             </details>
           ))}
         </div>
