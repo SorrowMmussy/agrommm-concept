@@ -1,35 +1,60 @@
+# Checks every push and pull request, and deploys main to GitHub Pages.
+# Actions are pinned to full commit SHAs (the tag is in the comment); Dependabot updates them.
 name: Deploy to GitHub Pages
+
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
+
+# Default for every job: read the code, nothing else.
 permissions:
   contents: read
-  pages: write
-  id-token: write
+
 concurrency:
-  group: pages
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.ref }}
+  # A newer pull request run replaces the old one; a deploy is always left to finish.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
-  build:
+  check:
+    name: Gate and build
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version: 22
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npm run build
-      - uses: actions/upload-pages-artifact@v3
+      - name: Typecheck, unit tests, build, checks on dist/
+        run: npm run gate
+      - name: Browser checks
+        run: |
+          npx playwright install --with-deps chromium
+          npm run e2e
+      - if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: dist
+
   deploy:
-    needs: build
+    name: Deploy
+    if: github.event_name != 'pull_request'
+    needs: check
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Only this job may publish, and only with a short-lived token.
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
