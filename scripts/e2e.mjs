@@ -170,7 +170,12 @@ try {
     await page.locator('label[data-crop="potato"]').click();
     assert.equal(amount(await text(page, '[data-out="total"]')), 2700);
     assert.match(await page.locator('[data-quote]').getAttribute('href'), /\?crop=potato&ha=30#ask$/);
+    // The address follows the choice, so the calculation can be shared as a link.
+    assert.match(page.url(), /\/skaiciuokle\/\?crop=potato&ha=30$/);
+    // The error waits until the field is left, then clears as soon as the value is right.
     await page.locator('#ha').fill('0');
+    assert.equal(await page.locator('#ha-error').isVisible(), false, 'the error shows while still typing');
+    await page.locator('#ha').blur();
     assert.ok(await page.locator('#ha-error').isVisible());
     assert.equal(await page.locator('#ha').getAttribute('aria-invalid'), 'true');
     await page.locator('#ha').fill('300');

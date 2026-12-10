@@ -26,13 +26,17 @@ export function initCalculator(root: HTMLElement): void {
   if (prefill.crop) radios.forEach((radio) => (radio.checked = radio.value === prefill.crop));
   if (prefill.ha !== null) area.value = String(prefill.ha);
 
-  function update(): void {
+  // The error text waits until the visitor leaves the field, then follows each keystroke until it is fixed.
+  let errorShown = false;
+
+  function update(leftField: boolean): void {
     const crop = selectedCrop();
     const hectares = area.valueAsNumber;
     const valid = isAreaInRange(hectares);
-    error.hidden = valid;
-    if (valid) area.removeAttribute('aria-invalid');
-    else area.setAttribute('aria-invalid', 'true');
+    errorShown = !valid && (errorShown || leftField);
+    error.hidden = !errorShown;
+    if (errorShown) area.setAttribute('aria-invalid', 'true');
+    else area.removeAttribute('aria-invalid');
     // With an area we cannot use, the last figures stay but are greyed out.
     result.classList.toggle('opacity-50', !valid);
     quoteLink.href = quoteHref(config.askHref, crop, valid ? hectares : null);
@@ -40,8 +44,15 @@ export function initCalculator(root: HTMLElement): void {
     write(quoteTexts(quote(hectares, pricing[crop], volumeDiscounts), pricing[crop], f, config));
   }
 
+  /** After a change by the visitor the address holds the same crop and area, so the link can be shared. */
+  function onEdit(leftField: boolean): void {
+    update(leftField);
+    const hectares = area.valueAsNumber;
+    if (isAreaInRange(hectares)) history.replaceState(null, '', quoteHref(location.pathname, selectedCrop(), hectares));
+  }
+
   form.addEventListener('submit', (event) => event.preventDefault());
-  form.addEventListener('input', update);
-  form.addEventListener('change', update);
-  update();
+  form.addEventListener('input', () => onEdit(false));
+  form.addEventListener('change', () => onEdit(true));
+  update(false);
 }

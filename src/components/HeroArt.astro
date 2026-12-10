@@ -41,11 +41,11 @@ const pebbles = Array.from({ length: 34 }, (_, i) => ({
   <circle cx="1120" cy="470" r="96" class="fill-wheat-200" />
   <circle cx="1120" cy="470" r="64" class="fill-art-sun" />
 
-  <!-- far hills -->
+  {/* far hills */}
   <path d="M0 520c140-34 260-40 380-22s210 10 330-14 260-30 380-8 220 22 350 6v100H0z" class="fill-art-hill-far" />
   <path d="M0 556c180-20 330-14 470 0s300 10 470-8 330-18 500 0v80H0z" class="fill-art-hill-near" />
 
-  <!-- ripe field with converging rows -->
+  {/* ripe field with converging rows */}
   <path d="M0 580c240-10 480-12 720-10s480 6 720 12v80H0z" class="fill-wheat-400" />
   <g class="stroke-wheat-500" stroke-width="2" opacity=".8">
     {Array.from({ length: 19 }, (_, i) => {
@@ -54,7 +54,7 @@ const pebbles = Array.from({ length: 34 }, (_, i) => ({
     })}
   </g>
 
-  <!-- stalks -->
+  {/* stalks */}
   <g class="fill-wheat-500 stroke-wheat-600" stroke-width="2.2" stroke-linecap="round">
     {stalks.map((s) => (
       <g>
@@ -64,7 +64,7 @@ const pebbles = Array.from({ length: 34 }, (_, i) => ({
     ))}
   </g>
 
-  <!-- soil cross-section -->
+  {/* soil cross-section */}
   <path d="M0 660h1440v240H0z" fill="url(#soil)" />
   <path d="M0 660h1440v34c-200 8-420-6-720 0S200 700 0 694z" class="fill-soil-700" />
   <path d="M0 760c260-10 520 12 760 4s460-14 680-4v8c-220-6-450 10-690 12S240 766 0 770z" class="fill-art-soil-band" opacity=".9" />
@@ -72,7 +72,7 @@ const pebbles = Array.from({ length: 34 }, (_, i) => ({
     {pebbles.map((p) => <ellipse cx={p.x} cy={p.y} rx={p.r * 1.6} ry={p.r} />)}
   </g>
 
-  <!-- roots -->
+  {/* roots */}
   <g class="stroke-art-root" stroke-linecap="round" fill="none" opacity=".75">
     {roots.map((r) => (
       <g stroke-width="1.6">
@@ -83,7 +83,7 @@ const pebbles = Array.from({ length: 34 }, (_, i) => ({
       </g>
     ))}
   </g>
-  <!-- microbe dots near roots -->
+  {/* microbe dots near roots */}
   <g class="fill-wheat-400" opacity=".7">
     {roots.map((r, i) => (
       <>

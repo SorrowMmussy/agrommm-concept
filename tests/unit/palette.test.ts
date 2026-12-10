@@ -107,3 +107,10 @@ describe('crop colours', () => {
     expect(contrast(token('soil-800'), cropColours.get(crop)!.tint)).toBeGreaterThanOrEqual(TEXT);
   });
 });
+
+describe('colours outside the stylesheet', () => {
+  it('the browser toolbar colour in the layout is the paper token', () => {
+    const layout = readFileSync(new URL('../../src/layouts/Layout.astro', import.meta.url), 'utf8');
+    expect(layout.match(/TOOLBAR_COLOUR = '(#[0-9a-f]{6})'/i)?.[1]).toBe(token('paper'));
+  });
+});

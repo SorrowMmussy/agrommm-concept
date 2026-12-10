@@ -38,7 +38,10 @@ export function readPrefill(search: string): Prefill {
   return { crop: cropFromParam(params.get('crop')), ha: areaFromParam(params.get('ha')) };
 }
 
-/** Link to the question form with the crop and area filled in. */
+/**
+ * A link that carries the crop and the area, for `readPrefill` to read back:
+ * the question form (`/contact/#ask`) or the calculator's own shareable address.
+ */
 export function quoteHref(askHref: string, crop: CropId, areaHa: number | null): string {
   const [path, hash = ''] = askHref.split('#');
   const params = new URLSearchParams({ crop });

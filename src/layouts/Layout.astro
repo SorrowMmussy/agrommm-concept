@@ -33,6 +33,8 @@ const alternates = route ? langs.map((l) => ({ lang: l, url: absolute(pathOf(rou
 // The only inline script. It is not bundled by Astro, so its hash is added to the policy here.
 // (`Astro.csp` is undefined in `astro dev`, where no policy is written.)
 Astro.csp?.insertScriptHash(`sha256-${createHash('sha256').update(bannerBootScript).digest('base64')}`);
+/** Browser toolbar colour. A meta tag cannot read a CSS variable: this is --color-paper (kept equal by tests/unit/palette.test.ts). */
+const TOOLBAR_COLOUR = '#f8f4ec';
 ---
 <!doctype html>
 <html lang={lang}>
@@ -43,7 +45,7 @@ Astro.csp?.insertScriptHash(`sha256-${createHash('sha256').update(bannerBootScri
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <title>{fullTitle}</title>
     <meta name="description" content={description ?? c.meta.description} />
-    <meta name="theme-color" content="#f8f4ec" />
+    <meta name="theme-color" content={TOOLBAR_COLOUR} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     {alternates.map((a) => <link rel="alternate" hreflang={a.lang} href={a.url} />)}
     {route && <link rel="alternate" hreflang="x-default" href={absolute(pathOf(route, defaultLang))} />}
