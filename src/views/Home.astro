@@ -1,4 +1,5 @@
 ---
+import ApplyTiming from '../components/ApplyTiming.astro';
 import BenefitArt from '../components/BenefitArt.astro';
 import CropIcon from '../components/CropIcon.astro';
 import ExampleTag from '../components/ExampleTag.astro';
@@ -12,7 +13,7 @@ import { cropIds } from '../data/crops';
 import { events, headlineResults, testimonials } from '../data/example-data';
 import { nutrientGroups, nutrients } from '../data/nutrients';
 import type { Lang } from '../i18n/config';
-import { askHref, cropHref, CROPS_ANCHOR, href } from '../i18n/routes';
+import { askHref, cropHref, CROPS_ANCHOR, href, trialMapHref } from '../i18n/routes';
 import { company, t } from '../i18n/ui';
 import { formatters } from '../lib/format';
 
@@ -83,6 +84,15 @@ const groupFill = { macro: 'bg-field-100', secondary: 'bg-wheat-100', micro: 'bg
     </div>
   </section>
 
+  <section aria-labelledby="timing-title" class="py-20 md:py-28">
+    <div class="wrap">
+      <SectionHeader id="timing-title" title={c.timing.title} intro={c.timing.homeIntro} layout="split" size="lg" />
+      <div class="mt-10">
+        <ApplyTiming lang={lang} variant="compact" id="home-timing" />
+      </div>
+    </div>
+  </section>
+
   <SoilDivider to="soil-900" />
 
   <section aria-labelledby="proof-title" class="on-dark bg-soil-900 py-20 md:py-24">
@@ -98,7 +108,10 @@ const groupFill = { macro: 'bg-field-100', secondary: 'bg-wheat-100', micro: 'bg
           </div>
         ))}
       </dl>
-      <a href={href('results', lang)} class="mt-10 inline-block rounded-sm py-2 font-semibold text-wheat-200 underline decoration-wheat-500 underline-offset-4 hover:text-paper">{h.proof.link}</a>
+      <p class="mt-10 flex flex-wrap gap-x-8 gap-y-1">
+        <a href={href('results', lang)} class="inline-block rounded-sm py-2 font-semibold text-wheat-200 underline decoration-wheat-500 underline-offset-4 hover:text-paper">{h.proof.link}</a>
+        <a href={trialMapHref(lang)} class="inline-flex items-center gap-2 rounded-sm py-2 font-semibold text-wheat-200 underline decoration-wheat-500 underline-offset-4 hover:text-paper"><Icon name="pin" size={16} />{h.proof.mapLink}</a>
+      </p>
     </div>
   </section>
 

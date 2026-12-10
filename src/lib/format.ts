@@ -12,6 +12,8 @@ export interface Formatters {
   num(value: number, maxDigits?: number): string;
   /** Plain number with exactly `digits` decimals: `6,0`. */
   fixed(value: number, digits: number): string;
+  /** Plain number with a plus sign on gains: `+0,9`, `−0,4`, `0`. */
+  signed(value: number, maxDigits?: number): string;
   /** Whole euros: `1 234 €`. */
   eur(value: number): string;
   /** Euros and cents: `1,25 €`. */
@@ -25,6 +27,9 @@ export interface Formatters {
   /** A number and its unit, kept on one line: `12,5 ha`. */
   unit(value: number, unit: string, maxDigits?: number): string;
 }
+
+/** A formatted zero that kept a minus sign: `−0`, `−0,0`. */
+const NEGATIVE_ZERO = /^−(0(?:[.,]0+)?)$/;
 
 /** Use the real minus sign whatever the locale gives. */
 const typographic = (text: string): string => text.replace(/-/g, MINUS);
@@ -40,14 +45,20 @@ function build(lang: Lang): Formatters {
     if (!format) cache.set(key, (format = new Intl.NumberFormat(locale, options)));
     return format;
   };
+  // A small negative number rounds to "−0,0": zero has no sign.
   const number = (value: number, min: number, max: number) =>
-    typographic(nf(`n${min}-${max}`, { minimumFractionDigits: min, maximumFractionDigits: max }).format(safe(value)));
+    typographic(nf(`n${min}-${max}`, { minimumFractionDigits: min, maximumFractionDigits: max }).format(safe(value))).replace(
+      NEGATIVE_ZERO,
+      '$1',
+    );
   const euro: Intl.NumberFormatOptions = { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 };
   const percent: Intl.NumberFormatOptions = { style: 'percent', maximumFractionDigits: 0 };
 
   return {
     num: (value, maxDigits = 1) => number(value, 0, maxDigits),
     fixed: (value, digits) => number(value, digits, digits),
+    signed: (value, maxDigits = 1) =>
+      typographic(nf(`s${maxDigits}`, { maximumFractionDigits: maxDigits, signDisplay: 'exceptZero' }).format(safe(value))),
     eur: (value) => typographic(nf('eur', euro).format(safe(value))),
     eurCents: (value) =>
       typographic(nf('eur2', { ...euro, minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(safe(value))),

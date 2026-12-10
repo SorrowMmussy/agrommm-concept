@@ -6,6 +6,7 @@ export const DOWNLOADS_DIR = '/downloads';
 export const downloadFiles = {
   resultSheet: (lang: Lang) => `agrommm-result-sheet-${lang}.pdf`,
   technicalSheet: (lang: Lang) => `agrommm-technical-sheet-${lang}.pdf`,
+  trialGuide: (lang: Lang) => `agrommm-strip-trial-guide-${lang}.pdf`,
   certificate: () => 'agrommm-certificate-placeholder.pdf',
 } as const;
 

@@ -1,0 +1,16 @@
+---
+/**
+ * The icon of a verdict of "Is it time to apply?". All four are in the page;
+ * the nearest ancestor with `data-verdict="…"` decides which one shows (global.css),
+ * so a script changes a verdict by changing one attribute.
+ */
+import Icon from './Icon.astro';
+import type { IconSize } from './icons';
+import { verdicts } from '../lib/apply-timing';
+
+interface Props {
+  size?: IconSize;
+}
+const { size = 20 } = Astro.props;
+---
+{verdicts.map((verdict) => <span data-verdict-icon={verdict} class="shrink-0 text-(--verdict)"><Icon name={verdict} size={size} /></span>)}

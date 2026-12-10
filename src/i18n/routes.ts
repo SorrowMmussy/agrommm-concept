@@ -8,7 +8,7 @@
 import { defaultLang, langs, type Lang } from './config';
 import { cropIds, type CropId } from '../data/crops';
 
-export const pageKeys = ['home', 'results', 'calculator', 'field', 'about', 'dealers', 'contact'] as const;
+export const pageKeys = ['home', 'results', 'calculator', 'field', 'about', 'dealers', 'contact', 'trial', 'timing'] as const;
 export type PageKey = (typeof pageKeys)[number];
 
 /** A page of the site: one of the fixed pages, or the page of one crop. */
@@ -23,6 +23,8 @@ const pageSlugs: Record<PageKey, Record<Lang, string>> = {
   about: { lt: 'apie', en: 'about' },
   dealers: { lt: 'partneriams', en: 'dealers' },
   contact: { lt: 'kontaktai', en: 'contact' },
+  trial: { lt: 'isbandykite-1-ha', en: 'try-on-1-ha' },
+  timing: { lt: 'ar-laikas-naudoti', en: 'time-to-apply' },
 };
 
 /** Folder that holds the crop pages. */
@@ -37,13 +39,33 @@ const cropSlugs: Record<CropId, Record<Lang, string>> = {
   hemp: { lt: 'kanapes', en: 'hemp' },
 };
 
-/** Pages in the main menu, in order. The crops link and the contact button are added by the header. */
-export const navPages = ['results', 'calculator', 'field', 'about', 'dealers'] as const satisfies readonly PageKey[];
+/** The three interactive tools. The header folds them into one "Tools" menu so the bar fits at 1280 px. */
+export const toolPages = ['timing', 'calculator', 'field'] as const satisfies readonly PageKey[];
+
+/** A group of pages that opens from one menu button. Its label is `nav.<group>` in ui.ts. */
+export interface NavGroup {
+  group: 'tools';
+  pages: readonly PageKey[];
+}
+
+/** The main menu, in order. The crops link and the contact button are added by the header. */
+export const navMenu = ['results', 'trial', { group: 'tools', pages: toolPages }, 'about', 'dealers'] as const satisfies readonly (
+  | PageKey
+  | NavGroup
+)[];
+
+/** Every page of the menu as one flat list (the footer, and the menu behind the button on narrow screens). */
+export const navPages: PageKey[] = navMenu.flatMap((item) => (typeof item === 'string' ? [item] : [...item.pages]));
 
 /** Id of the crops section on the home page (the menu's "Crops" link points at it). */
 export const CROPS_ANCHOR = 'crops';
 /** Id of the question form on the contact page. */
 export const ASK_ANCHOR = 'ask';
+/** Id of the trial map on the results page. */
+export const TRIAL_MAP_ANCHOR = 'trial-map';
+/** Ids on the "try it on 1 ha" page: the order form and the harvest calculator. */
+export const ORDER_ANCHOR = 'order';
+export const HARVEST_ANCHOR = 'harvest';
 
 const segmentsOf = (route: Route, lang: Lang): string[] =>
   route.page === 'crop' ? [cropFolder[lang], cropSlugs[route.crop][lang]] : [pageSlugs[route.page][lang]];
@@ -58,6 +80,7 @@ export const href = (page: PageKey, lang: Lang): string => pathOf({ page }, lang
 export const cropHref = (crop: CropId, lang: Lang): string => pathOf({ page: 'crop', crop }, lang);
 export const cropsHref = (lang: Lang): string => `${href('home', lang)}#${CROPS_ANCHOR}`;
 export const askHref = (lang: Lang): string => `${href('contact', lang)}#${ASK_ANCHOR}`;
+export const trialMapHref = (lang: Lang): string => `${href('results', lang)}#${TRIAL_MAP_ANCHOR}`;
 
 export const otherLangs = (lang: Lang): Lang[] => langs.filter((l) => l !== lang);
 

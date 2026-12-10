@@ -1,0 +1,65 @@
+---
+import ApplyTiming from '../components/ApplyTiming.astro';
+import Icon from '../components/Icon.astro';
+import PageHero from '../components/PageHero.astro';
+import VerdictIcon from '../components/VerdictIcon.astro';
+import Layout from '../layouts/Layout.astro';
+import { applyRules } from '../data/apply-rules';
+import type { Lang } from '../i18n/config';
+import { cropsHref } from '../i18n/routes';
+import { t } from '../i18n/ui';
+import { fill, formatters } from '../lib/format';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const c = t(lang);
+const w = c.timing;
+const f = formatters(lang);
+const limits = {
+  limit: f.unit(applyRules.minSoilTempC, c.common.units.celsius),
+  rainLimit: f.unit(applyRules.heavyRainMm, c.common.units.mm),
+};
+/** The verdicts the page explains, in the order a farmer hopes for them. */
+const explained = ['good', 'wait', 'rain'] as const;
+---
+<Layout lang={lang} route={{ page: 'timing' }} title={w.title} description={w.lead}>
+  <PageHero title={w.title} lead={w.lead} />
+
+  <section aria-label={w.title} class="py-12 md:py-16">
+    <div class="wrap">
+      <ApplyTiming lang={lang} variant="full" />
+    </div>
+  </section>
+
+  <section aria-labelledby="rules-title" class="border-t border-line bg-paper-2 py-16 md:py-20">
+    <div class="wrap grid gap-10 lg:grid-cols-[1fr_1.7fr]">
+      <div>
+        <h2 id="rules-title" class="text-3xl md:text-4xl">{w.rulesTitle}</h2>
+        <p class="mt-4 max-w-md text-soil-700">{w.rulesNote}</p>
+      </div>
+      <ul class="grid gap-3">
+        {explained.map((verdict) => (
+          <li data-verdict={verdict} class="grid grid-cols-[auto_1fr] items-start gap-x-4 gap-y-1 rounded-2xl border border-line bg-paper p-5 md:p-6">
+            <span class="row-span-2 inline-flex size-12 items-center justify-center rounded-full bg-(--verdict-tint)"><VerdictIcon size={24} /></span>
+            <h3 class="font-sans text-lg font-semibold">{w.verdicts[verdict].title}</h3>
+            <p class="text-soil-700">{fill(w.rules[verdict], limits)}</p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <section aria-labelledby="apply-title" class="py-16 md:py-20">
+    <div class="wrap">
+      <div class="grid gap-6 rounded-3xl border border-line bg-surface p-8 md:grid-cols-[1fr_auto] md:items-center md:p-10">
+        <div>
+          <h2 id="apply-title" class="text-3xl">{w.applyTitle}</h2>
+          <p class="mt-2 max-w-2xl text-lg text-soil-700">{w.applyText}</p>
+        </div>
+        <a href={cropsHref(lang)} class="btn btn-primary justify-self-start">{w.applyLink}<Icon name="forward" size={16} /></a>
+      </div>
+    </div>
+  </section>
+</Layout>

@@ -83,6 +83,21 @@ const pairs: [string, string, number, string][] = [
   ['wheat-600', 'surface', LARGE_OR_EDGE, 'difference bars in charts'],
   ['soil-400', 'paper', LARGE_OR_EDGE, 'cost bars on the map page'],
   ['field-600', 'paper', LARGE_OR_EDGE, 'revenue bars on the map page'],
+  ['field-800', 'field-100', TEXT, 'verdict "good to apply"'],
+  ['soil-800', 'paper-2', TEXT, 'verdict "wait"'],
+  ['rain-800', 'rain-100', TEXT, 'verdict "rain risk"'],
+  ['rain-800', 'paper', TEXT, 'rain figures'],
+  ['soil-700', 'surface', TEXT, 'verdict "no data", chart axis labels'],
+  ['field-600', 'surface', LARGE_OR_EDGE, 'verdict icon "good"'],
+  ['rain-600', 'surface', LARGE_OR_EDGE, 'rain bars, verdict icon "rain risk"'],
+  ['soil-400', 'surface', LARGE_OR_EDGE, 'verdict icon "wait"'],
+  ['line-strong', 'surface', LARGE_OR_EDGE, 'verdict icon "no data"'],
+  ['soil-800', 'surface', LARGE_OR_EDGE, 'soil temperature line'],
+  ['field-700', 'surface', LARGE_OR_EDGE, 'the "warm enough" line of the forecast chart'],
+  ['wheat-600', 'surface', LARGE_OR_EDGE, 'the "now" line of the forecast chart'],
+  ['paper', 'soil-950', TEXT, 'chart tooltip'],
+  ['wheat-400', 'soil-900', LARGE_OR_EDGE, 'thermometer marker on the dark panel'],
+  ['soil-200', 'soil-900', LARGE_OR_EDGE, 'thermometer track on the dark panel'],
 ];
 
 describe('palette contrast', () => {

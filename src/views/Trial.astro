@@ -1,0 +1,187 @@
+---
+import DownloadButton from '../components/DownloadButton.astro';
+import ExampleTag from '../components/ExampleTag.astro';
+import Icon from '../components/Icon.astro';
+import OrderForm from '../components/OrderForm.astro';
+import PageHero from '../components/PageHero.astro';
+import SectionHeader from '../components/SectionHeader.astro';
+import StripDiagram from '../components/StripDiagram.astro';
+import Wordmark from '../components/Wordmark.astro';
+import Layout from '../layouts/Layout.astro';
+import { cropIds } from '../data/crops';
+import { fieldEconomics, pricing, trials } from '../data/example-data';
+import type { Lang } from '../i18n/config';
+import { HARVEST_ANCHOR, ORDER_ANCHOR } from '../i18n/routes';
+import { t } from '../i18n/ui';
+import { fill, formatters } from '../lib/format';
+import { harvestTexts, type HarvestConfig } from '../lib/harvest-view';
+import { costPerHa } from '../lib/pricing';
+import { compareStrips, MOISTURE_LIMITS, YIELD_LIMITS, type HarvestInput } from '../lib/strip-trial';
+import { latestPerCrop } from '../lib/trials';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const c = t(lang);
+const p = c.trial;
+const f = formatters(lang);
+const units = c.common.units;
+
+/** The cheapest supplement for one hectare at list price. */
+const fromPrice = Math.min(...cropIds.map((crop) => costPerHa(pricing[crop])));
+
+const config: HarvestConfig = { unitTPerHa: units.tPerHa, perHa: units.perHa, noteCorrected: p.noteCorrected, noteAsWeighed: p.noteAsWeighed };
+// The calculator opens with the newest example trial of the first crop worked out, so it reads well before (or without) JavaScript.
+const firstCrop = cropIds[0];
+const example = latestPerCrop(trials).find((trial) => trial.crop === firstCrop) ?? trials[0];
+const initial: HarvestInput = {
+  controlT: example.control,
+  treatedT: example.treated,
+  controlMoisture: null,
+  treatedMoisture: null,
+  priceT: fieldEconomics[firstCrop].priceT,
+  supplementPerHa: costPerHa(pricing[firstCrop]),
+};
+const text = harvestTexts(compareStrips(initial), initial, f, config);
+const yieldLimits = { min: f.num(YIELD_LIMITS.min), max: f.num(YIELD_LIMITS.max, 0) };
+const bullet = 'mt-2.5 size-2 shrink-0 rounded-sm bg-wheat-500';
+const row = 'flex items-baseline justify-between gap-4 py-2.5';
+---
+<Layout lang={lang} route={{ page: 'trial' }} title={p.title} description={p.lead}>
+  <PageHero title={p.title} lead={p.lead}>
+    <a href={`#${ORDER_ANCHOR}`} class="btn btn-primary">{p.orderCta}</a>
+    <a href={`#${HARVEST_ANCHOR}`} class="btn btn-ghost text-soil-900">{p.harvestTitle}</a>
+  </PageHero>
+
+  <section aria-labelledby="steps-title" class="py-16 md:py-20">
+    <div class="wrap grid gap-12 lg:grid-cols-[1fr_1.05fr] lg:items-start">
+      <div>
+        <h2 id="steps-title" class="text-3xl md:text-4xl">{p.stepsTitle}</h2>
+        <ol class="mt-8 grid gap-7">
+          {p.steps.map((step, i) => (
+            <li class="grid grid-cols-[auto_1fr] gap-x-4">
+              <span class="row-span-2 inline-flex size-10 items-center justify-center rounded-full bg-field-700 font-serif text-xl font-semibold text-paper" aria-hidden="true">{i + 1}</span>
+              <h3 class="text-2xl">{step.title}</h3>
+              <p class="mt-1 text-soil-700">{step.text}</p>
+            </li>
+          ))}
+        </ol>
+        <p class="mt-8 flex flex-wrap items-center gap-3 border-t border-line pt-6 text-soil-800">
+          {fill(p.costLine, { price: f.eur(fromPrice) })}
+          <ExampleTag lang={lang} />
+        </p>
+      </div>
+      <div class="rounded-3xl border border-line bg-surface p-5 md:p-7">
+        <StripDiagram lang={lang} />
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="guide-title" class="border-y border-line bg-paper-2 py-16 md:py-20">
+    <div class="wrap">
+      <SectionHeader id="guide-title" title={p.guideTitle} intro={p.guideIntro} />
+      <div class="mt-8 grid gap-5 md:grid-cols-2">
+        {[{ title: p.layoutTitle, items: p.layout }, { title: p.measureTitle, items: p.measure }].map((block) => (
+          <div class="rounded-2xl border border-line bg-paper p-6 md:p-8">
+            <h3 class="text-2xl">{block.title}</h3>
+            <ul class="mt-4 grid gap-3">
+              {block.items.map((item) => <li class="flex gap-3"><span class={bullet} aria-hidden="true"></span><span>{item}</span></li>)}
+            </ul>
+          </div>
+        ))}
+      </div>
+      <div class="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
+        <DownloadButton file="trialGuide" lang={lang} label={p.guideDownload} />
+        <p class="text-sm text-soil-700">{p.guideNote}</p>
+      </div>
+    </div>
+  </section>
+
+  <section id={HARVEST_ANCHOR} aria-labelledby="harvest-title" class="py-16 md:py-20">
+    <div class="wrap" data-harvest={JSON.stringify(config)}>
+      <SectionHeader id="harvest-title" title={p.harvestTitle} intro={p.harvestIntro} />
+      <div class="mt-8 grid gap-8 lg:grid-cols-[1fr_1.05fr] lg:items-start">
+        <form class="no-print grid content-start gap-5 sm:grid-cols-2" aria-labelledby="harvest-title" novalidate>
+          <div class="sm:col-span-2">
+            <label for="hv-crop" class="field-label">{p.crop}</label>
+            <select id="hv-crop" name="crop" class="field">
+              {cropIds.map((crop) => <option value={crop}>{c.crops[crop].name}</option>)}
+            </select>
+          </div>
+          <div>
+            <label for="hv-control" class="field-label">{p.controlYield}</label>
+            <input id="hv-control" name="control" type="number" inputmode="decimal" min={YIELD_LIMITS.min} max={YIELD_LIMITS.max} step="any" value={initial.controlT}
+              class="field text-lg tabular-nums" aria-describedby="hv-yield-error" />
+          </div>
+          <div>
+            <label for="hv-treated" class="field-label">{p.treatedYield}</label>
+            <input id="hv-treated" name="treated" type="number" inputmode="decimal" min={YIELD_LIMITS.min} max={YIELD_LIMITS.max} step="any" value={initial.treatedT}
+              class="field text-lg tabular-nums" aria-describedby="hv-yield-error" />
+          </div>
+          <p id="hv-yield-error" class="field-error -mt-3 sm:col-span-2" hidden>{fill(p.yieldError, yieldLimits)}</p>
+          <div>
+            <label for="hv-control-moisture" class="field-label">{p.controlMoisture} <span class="font-normal text-soil-700">({c.form.optional})</span></label>
+            <input id="hv-control-moisture" name="controlMoisture" type="number" inputmode="decimal" min={MOISTURE_LIMITS.min} max={MOISTURE_LIMITS.max} step="any"
+              class="field tabular-nums" aria-describedby="hv-moisture-hint" />
+          </div>
+          <div>
+            <label for="hv-treated-moisture" class="field-label">{p.treatedMoisture} <span class="font-normal text-soil-700">({c.form.optional})</span></label>
+            <input id="hv-treated-moisture" name="treatedMoisture" type="number" inputmode="decimal" min={MOISTURE_LIMITS.min} max={MOISTURE_LIMITS.max} step="any"
+              class="field tabular-nums" aria-describedby="hv-moisture-hint" />
+          </div>
+          <p id="hv-moisture-hint" class="field-hint -mt-3 sm:col-span-2">{p.moistureHint}</p>
+          <div class="sm:col-span-2">
+            <label for="hv-price" class="field-label">{p.price}</label>
+            <input id="hv-price" name="price" type="number" inputmode="decimal" min="0" step="any" value={initial.priceT}
+              class="field max-w-xs tabular-nums" aria-describedby="hv-price-hint" />
+            <p id="hv-price-hint" class="field-hint">{p.priceHint}</p>
+          </div>
+        </form>
+
+        <div>
+          <div class="group rounded-3xl border-2 border-soil-900 bg-surface p-6 transition-opacity duration-(--dur-2) md:p-8" data-print-card data-result data-sign="gain" aria-live="polite">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
+              <Wordmark />
+              <ExampleTag lang={lang} long class="no-print" />
+            </div>
+            <h3 class="mt-5 text-2xl">{p.cardTitle}: <span data-out="crop">{c.crops[firstCrop].name}</span></h3>
+            <p class="mt-4 flex flex-wrap items-baseline gap-x-4 font-serif font-semibold tabular-nums text-field-700 group-data-[sign=even]:text-soil-950 group-data-[sign=loss]:text-error-700">
+              <span class="text-5xl md:text-6xl" data-out="diff">{text.diff}</span>
+              <span class="text-3xl" data-out="pct">{text.pct}</span>
+            </p>
+            <dl class="mt-5 divide-y divide-line border-y border-line">
+              <div class={row}><dt class="text-soil-700">{c.common.control}</dt><dd class="font-semibold tabular-nums" data-out="control">{text.control}</dd></div>
+              <div class={row}><dt class="text-soil-700">{c.common.treated}</dt><dd class="font-semibold tabular-nums" data-out="treated">{text.treated}</dd></div>
+              <div class={row}><dt class="text-soil-700">{p.value}</dt><dd class="font-semibold tabular-nums" data-out="value">{text.value}</dd></div>
+              <div class={row}><dt class="text-soil-700">{p.supplementCost}</dt><dd class="font-semibold tabular-nums" data-out="cost">{text.cost}</dd></div>
+              <div class={row}><dt class="font-semibold">{p.net}</dt><dd class="font-serif text-2xl font-semibold tabular-nums" data-out="net">{text.net}</dd></div>
+            </dl>
+            <p class="mt-4 text-sm text-soil-700" data-out="note">{text.note}</p>
+            <dl class="mt-8 hidden grid-cols-3 gap-6 text-sm print:grid">
+              <div><dt class="text-soil-700">{p.cardFarm}</dt><dd class="mt-6 border-b border-soil-950"></dd></div>
+              <div><dt class="text-soil-700">{p.cardField}</dt><dd class="mt-6 border-b border-soil-950"></dd></div>
+              <div><dt class="text-soil-700">{p.cardDate}</dt><dd class="mt-1 border-b border-soil-950 pb-1 font-semibold tabular-nums" data-out="date"></dd></div>
+            </dl>
+          </div>
+          <button type="button" class="btn btn-ghost no-print mt-5 text-soil-900" data-print><Icon name="print" />{p.print}</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id={ORDER_ANCHOR} aria-labelledby="order-title" class="border-t border-line bg-paper-2 py-16 md:py-24">
+    <div class="wrap grid gap-10 lg:grid-cols-[1fr_1.5fr]">
+      <SectionHeader id="order-title" title={p.orderTitle} intro={p.orderIntro} />
+      <div class="rounded-3xl border border-line bg-paper p-6 md:p-8">
+        <OrderForm lang={lang} id="order" />
+      </div>
+    </div>
+  </section>
+</Layout>
+
+<script>
+  import { must } from '../scripts/dom';
+  import { initHarvest } from '../scripts/harvest';
+  initHarvest(must<HTMLElement>(document, '[data-harvest]'));
+</script>

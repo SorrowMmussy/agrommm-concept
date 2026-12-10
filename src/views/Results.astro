@@ -1,17 +1,23 @@
 ---
+// As a URL, so only the pages with a map load Leaflet's stylesheet (a plain import would add it to every page).
+import leafletCss from 'leaflet/dist/leaflet.css?url';
 import BarChart from '../components/BarChart.astro';
 import CropIcon from '../components/CropIcon.astro';
 import DownloadButton from '../components/DownloadButton.astro';
 import ExampleTag from '../components/ExampleTag.astro';
 import Icon from '../components/Icon.astro';
+import IconButton from '../components/IconButton.astro';
 import PageHero from '../components/PageHero.astro';
 import SectionHeader from '../components/SectionHeader.astro';
 import Layout from '../layouts/Layout.astro';
+import { cropIds, type CropId } from '../data/crops';
 import { soilEffects, trials } from '../data/example-data';
 import type { Lang } from '../i18n/config';
-import { cropHref } from '../i18n/routes';
+import { cropHref, TRIAL_MAP_ANCHOR } from '../i18n/routes';
 import { t } from '../i18n/ui';
-import { formatters, pctChange } from '../lib/format';
+import { fill, formatters } from '../lib/format';
+import { ALL_CROPS, filterCounts, gainPct, latestPerCrop, type CropFilter } from '../lib/trials';
+import type { TrialMapConfig } from '../scripts/trial-map';
 
 interface Props {
   lang: Lang;
@@ -20,20 +26,61 @@ const { lang } = Astro.props;
 const c = t(lang);
 const r = c.results;
 const f = formatters(lang);
+const units = c.common.units;
 const cell = 'px-4 py-3';
+
+const config: TrialMapConfig = { count: r.count, closePopup: r.closePopup, zoomIn: c.field.zoomIn, zoomOut: c.field.zoomOut };
+const counts = filterCounts(trials);
+/** The filter: all crops first, then each crop. The colour dot of a chip is the colour of its pins, so the chips are the map's legend. */
+const filters: { value: CropFilter; crop?: CropId; label: string }[] = [
+  { value: ALL_CROPS, label: r.allCrops },
+  ...cropIds.map((crop) => ({ value: crop, crop, label: c.crops[crop].name })),
+];
+/** One bar pair per crop: its newest trial. */
+const newest = latestPerCrop(trials);
 ---
 <Layout lang={lang} route={{ page: 'results' }} title={r.title} description={r.lead}>
+  <link rel="stylesheet" href={leafletCss} slot="head" />
   <PageHero title={r.title} lead={r.lead}>
     <DownloadButton file="resultSheet" lang={lang} label={r.download} />
     <ExampleTag lang={lang} long />
   </PageHero>
 
-  <section aria-labelledby="trials-title" class="py-16 md:py-20">
-    <div class="wrap">
+  <section id={TRIAL_MAP_ANCHOR} aria-labelledby="trials-title" class="py-16 md:py-20">
+    <div class="wrap" data-trials={JSON.stringify(config)}>
       <SectionHeader id="trials-title" title={r.tableTitle}>
         <ExampleTag lang={lang} long />
       </SectionHeader>
-      <div class="mt-8 overflow-x-auto rounded-2xl border border-line" tabindex="0" role="group" aria-labelledby="trials-title">
+
+      {/* The map and its filter need JavaScript. With scripting off they are not shown (.needs-script); the table below is complete without them. */}
+      <div class="needs-script mt-8 grid gap-5 lg:grid-cols-[1fr_17rem] lg:items-start" data-map-block>
+        <fieldset class="lg:order-2">
+          <legend class="field-label">{r.filter}</legend>
+          <div class="mt-2 flex flex-wrap gap-2 lg:grid">
+            {filters.map((filter) => (
+              <label data-crop={filter.crop}
+                class:list={[
+                  'group inline-flex min-h-11 cursor-pointer items-center gap-2.5 rounded-full border-2 border-line bg-surface py-2 pr-4 pl-3 transition-colors duration-(--dur-1) hover:border-line-strong has-checked:border-(--crop-ink) has-checked:bg-(--crop-tint) has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-(--ring)',
+                  !filter.crop && '[--crop-ink:var(--color-soil-900)] [--crop-tint:var(--color-paper-2)]',
+                ]}>
+                <input type="radio" name="trial-crop" value={filter.value} checked={filter.value === ALL_CROPS} class="sr-only" />
+                <span aria-hidden="true" class:list={['size-4 shrink-0 rounded-full border-2 border-surface outline-[1.5px] outline-soil-950', filter.crop ? 'bg-(--crop)' : 'bg-soil-200']}></span>
+                <span class="leading-tight font-semibold">{filter.label}</span>
+                <span class="ml-auto pl-1 text-sm text-soil-700 tabular-nums">{counts[filter.value]}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <figure data-map-figure>
+          <div class="relative isolate overflow-hidden rounded-2xl border border-line bg-soil-200">
+            <div data-map class="trial-map z-0 h-112 w-full md:h-128" role="group" aria-label={r.mapLabel}></div>
+          </div>
+          <figcaption class="mt-2 text-sm text-soil-700">{r.mapNote}</figcaption>
+        </figure>
+      </div>
+
+      <p class="mt-8 text-sm font-medium text-soil-700" data-count role="status">{fill(r.count, { n: trials.length, total: trials.length })}</p>
+      <div class="mt-3 overflow-x-auto rounded-2xl border border-line" tabindex="0" role="group" aria-labelledby="trials-title">
         <table class="w-full min-w-176 text-left">
           <thead class="bg-paper-2 text-sm text-soil-800">
             <tr>
@@ -44,11 +91,12 @@ const cell = 'px-4 py-3';
               <th scope="col" class:list={[cell, 'text-right']}>{r.cols.control}</th>
               <th scope="col" class:list={[cell, 'text-right']}>{r.cols.treated}</th>
               <th scope="col" class:list={[cell, 'text-right']}>{r.cols.diff}</th>
+              <td></td>
             </tr>
           </thead>
           <tbody>
-            {trials.map((trial) => (
-              <tr class="border-t border-line" data-crop={trial.crop}>
+            {trials.map((trial, i) => (
+              <tr class="border-t border-line" data-crop={trial.crop} data-trial={i}>
                 <td class:list={[cell, 'tabular-nums']}>{trial.year}</td>
                 <th scope="row" class:list={[cell, 'font-medium']}>
                   <a href={cropHref(trial.crop, lang)} class="inline-flex items-center gap-2 rounded-sm underline-offset-4 hover:underline">
@@ -59,22 +107,46 @@ const cell = 'px-4 py-3';
                 <td class={cell}>{trial.soil[lang]}</td>
                 <td class:list={[cell, 'text-right tabular-nums']}>{f.fixed(trial.control, 1)}</td>
                 <td class:list={[cell, 'text-right tabular-nums']}>{f.fixed(trial.treated, 1)}</td>
-                <td class:list={[cell, 'text-right font-semibold text-field-700 tabular-nums']}>{f.signedPct(pctChange(trial.control, trial.treated))}</td>
+                <td class:list={[cell, 'text-right font-semibold text-field-700 tabular-nums']}>{f.signedPct(gainPct(trial))}</td>
+                <td class="py-1 pr-2 text-right">
+                  <IconButton icon="pin" label={fill(r.showOnMap, { district: trial.district[lang] })} plain class="needs-script" data-show={i} />
+                </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+
+      {/* What a pin shows when it is opened: cloned into the map's popup by the script. */}
+      {trials.map((trial) => (
+        <template data-trial-popup data-label={fill(r.pin, { crop: c.crops[trial.crop].name, district: trial.district[lang], year: trial.year, diff: f.signedPct(gainPct(trial)) })}>
+          <div data-crop={trial.crop} class="grid gap-2.5">
+            <div>
+              <p class="flex items-center gap-2 pr-9 font-serif text-xl leading-tight font-semibold">
+                <span class="text-(--crop-ink)"><CropIcon id={trial.crop} size={22} /></span>{c.crops[trial.crop].name}
+              </p>
+              <p class="text-soil-700">{trial.district[lang]}, {trial.year}</p>
+            </div>
+            <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-0.5 border-t border-line pt-2.5">
+              <dt class="text-soil-700">{r.cols.soil}</dt><dd class="text-right font-medium">{trial.soil[lang]}</dd>
+              <dt class="text-soil-700">{c.common.control}</dt><dd class="text-right font-medium whitespace-nowrap tabular-nums">{f.unit(trial.control, units.tPerHa)}</dd>
+              <dt class="text-soil-700">{c.common.treated}</dt><dd class="text-right font-medium whitespace-nowrap tabular-nums">{f.unit(trial.treated, units.tPerHa)}</dd>
+              <dt class="font-semibold">{c.common.difference}</dt><dd class="text-right font-serif text-xl leading-tight font-semibold text-field-700 tabular-nums">{f.signedPct(gainPct(trial))}</dd>
+            </dl>
+            <p><ExampleTag lang={lang} long /></p>
+          </div>
+        </template>
+      ))}
     </div>
   </section>
 
   <section aria-label={r.yieldChart} class="pb-16 md:pb-20">
     <div class="wrap grid gap-6 lg:grid-cols-2">
       <BarChart lang={lang} headingLevel="h2" title={r.yieldChart} caption={r.yieldChartCaption} unit={{ kind: 'unit', label: c.common.units.tPerHa }} horizontal
-        labels={trials.map((trial) => c.crops[trial.crop].name)}
+        labels={newest.map((trial) => c.crops[trial.crop].name)}
         series={[
-          { label: c.common.control, data: trials.map((trial) => trial.control), colorVar: '--color-soil-400' },
-          { label: c.common.treated, data: trials.map((trial) => trial.treated), colorVar: '--color-field-700' },
+          { label: c.common.control, data: newest.map((trial) => trial.control), colorVar: '--color-soil-400' },
+          { label: c.common.treated, data: newest.map((trial) => trial.treated), colorVar: '--color-field-700' },
         ]} />
       <BarChart lang={lang} headingLevel="h2" title={r.soilChart} caption={r.soilChartCaption} unit={{ kind: 'signedPct' }} horizontal
         labels={soilEffects.map((effect) => r.soilLabels[effect.key])}
@@ -94,3 +166,9 @@ const cell = 'px-4 py-3';
     </div>
   </section>
 </Layout>
+
+<script>
+  import { must } from '../scripts/dom';
+  import { initTrialMap } from '../scripts/trial-map';
+  initTrialMap(must<HTMLElement>(document, '[data-trials]'));
+</script>

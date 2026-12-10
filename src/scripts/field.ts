@@ -10,12 +10,8 @@ import { formatters, round } from '../lib/format';
 import { polygonAreaHa, type LatLng } from '../lib/geo';
 import { cropFromParam, quoteHref, readPrefill } from '../lib/params';
 import { checkedValue, must, outputs, readConfig } from './dom';
+import { createMap, tileSources } from './leaflet-map';
 
-/** Esri World Imagery: free satellite tiles, no key. Allowed in the CSP (img-src) in astro.config.ts. */
-const TILE_URL = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
-const TILE_ATTRIBUTION = 'Imagery © Esri, Maxar, Earthstar Geographics';
-const LEAFLET_CREDIT = '<a href="https://leafletjs.com" rel="noopener noreferrer">Leaflet</a>';
-const MAX_ZOOM = 18;
 const FIT_PADDING: [number, number] = [40, 40];
 const MIN_CORNERS = 3;
 
@@ -82,11 +78,7 @@ export async function initFieldCalc(root: HTMLElement): Promise<void> {
   calc();
 
   // ---- Map ----
-  const L: typeof Leaflet = (await import('leaflet')).default;
-  const map = L.map(mapElement, { scrollWheelZoom: false, zoomControl: false });
-  L.control.zoom({ zoomInTitle: config.zoomIn, zoomOutTitle: config.zoomOut }).addTo(map);
-  map.attributionControl.setPrefix(LEAFLET_CREDIT);
-  L.tileLayer(TILE_URL, { maxZoom: MAX_ZOOM, attribution: TILE_ATTRIBUTION }).addTo(map);
+  const { L, map } = await createMap(mapElement, { tiles: tileSources.satellite, zoomIn: config.zoomIn, zoomOut: config.zoomOut });
 
   let field: Leaflet.Polygon | null = null;
   let drawing = false;

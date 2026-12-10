@@ -97,20 +97,36 @@ export const cropYields: Record<CropId, { season: string; control: number; treat
 export interface Trial {
   year: number;
   district: Localized;
+  /**
+   * Where the pin sits on the trial map: the centre of the district, rounded
+   * to two decimals. Not the real position of a field.
+   */
+  lat: number;
+  lng: number;
   crop: CropId;
   soil: Localized;
   control: number;
   treated: number;
 }
 
-/** Results & trials page table. Yields in t/ha. */
+/**
+ * Results & trials page: the map and the table. Yields in t/ha.
+ * Each row repeats the yields of its crop and season from `cropYields` above,
+ * so the map, the table and the crop pages never disagree.
+ */
 export const trials: Trial[] = [
-  { year: 2025, district: { lt: 'Alytaus r.', en: 'Alytus district' }, crop: 'grand-mix', soil: { lt: 'Priesmėlis', en: 'Loamy sand' }, control: 6.8, treated: 7.7 },
-  { year: 2025, district: { lt: 'Kėdainių r.', en: 'Kėdainiai district' }, crop: 'rapeseed', soil: { lt: 'Priemolis', en: 'Clay loam' }, control: 3.9, treated: 4.4 },
-  { year: 2025, district: { lt: 'Marijampolės r.', en: 'Marijampolė district' }, crop: 'maize', soil: { lt: 'Lengvas priemolis', en: 'Light loam' }, control: 9.8, treated: 11.0 },
-  { year: 2024, district: { lt: 'Panevėžio r.', en: 'Panevėžys district' }, crop: 'potato', soil: { lt: 'Smėlingas priemolis', en: 'Sandy loam' }, control: 28.4, treated: 33.9 },
-  { year: 2024, district: { lt: 'Šiaulių r.', en: 'Šiauliai district' }, crop: 'beans-peas', soil: { lt: 'Priemolis', en: 'Clay loam' }, control: 3.4, treated: 4.0 },
-  { year: 2024, district: { lt: 'Varėnos r.', en: 'Varėna district' }, crop: 'hemp', soil: { lt: 'Smėlis', en: 'Sand' }, control: 0.9, treated: 1.1 },
+  { year: 2025, district: { lt: 'Alytaus r.', en: 'Alytus district' }, lat: 54.4, lng: 24.04, crop: 'grand-mix', soil: { lt: 'Priesmėlis', en: 'Loamy sand' }, control: 6.8, treated: 7.7 },
+  { year: 2025, district: { lt: 'Kėdainių r.', en: 'Kėdainiai district' }, lat: 55.29, lng: 23.97, crop: 'rapeseed', soil: { lt: 'Priemolis', en: 'Clay loam' }, control: 3.9, treated: 4.4 },
+  { year: 2025, district: { lt: 'Marijampolės r.', en: 'Marijampolė district' }, lat: 54.56, lng: 23.35, crop: 'maize', soil: { lt: 'Lengvas priemolis', en: 'Light loam' }, control: 9.8, treated: 11.0 },
+  { year: 2025, district: { lt: 'Tauragės r.', en: 'Tauragė district' }, lat: 55.25, lng: 22.29, crop: 'potato', soil: { lt: 'Smėlingas priemolis', en: 'Sandy loam' }, control: 33.1, treated: 38.0 },
+  { year: 2025, district: { lt: 'Ukmergės r.', en: 'Ukmergė district' }, lat: 55.25, lng: 24.75, crop: 'beans-peas', soil: { lt: 'Priemolis', en: 'Clay loam' }, control: 4.1, treated: 4.7 },
+  { year: 2025, district: { lt: 'Švenčionių r.', en: 'Švenčionys district' }, lat: 55.13, lng: 26.16, crop: 'hemp', soil: { lt: 'Priesmėlis', en: 'Loamy sand' }, control: 1.2, treated: 1.4 },
+  { year: 2024, district: { lt: 'Panevėžio r.', en: 'Panevėžys district' }, lat: 55.73, lng: 24.36, crop: 'potato', soil: { lt: 'Smėlingas priemolis', en: 'Sandy loam' }, control: 28.4, treated: 33.9 },
+  { year: 2024, district: { lt: 'Šiaulių r.', en: 'Šiauliai district' }, lat: 55.93, lng: 23.32, crop: 'beans-peas', soil: { lt: 'Priemolis', en: 'Clay loam' }, control: 3.4, treated: 4.0 },
+  { year: 2024, district: { lt: 'Varėnos r.', en: 'Varėna district' }, lat: 54.22, lng: 24.58, crop: 'hemp', soil: { lt: 'Smėlis', en: 'Sand' }, control: 0.9, treated: 1.1 },
+  { year: 2024, district: { lt: 'Mažeikių r.', en: 'Mažeikiai district' }, lat: 56.32, lng: 22.33, crop: 'grand-mix', soil: { lt: 'Priemolis', en: 'Clay loam' }, control: 5.9, treated: 6.9 },
+  { year: 2024, district: { lt: 'Rokiškio r.', en: 'Rokiškis district' }, lat: 55.96, lng: 25.59, crop: 'rapeseed', soil: { lt: 'Lengvas priemolis', en: 'Light loam' }, control: 3.2, treated: 3.8 },
+  { year: 2024, district: { lt: 'Šakių r.', en: 'Šakiai district' }, lat: 54.95, lng: 23.05, crop: 'maize', soil: { lt: 'Priemolis', en: 'Clay loam' }, control: 8.2, treated: 9.6 },
 ];
 
 /** Soil effects chart on the results page (treated vs control, % change). */

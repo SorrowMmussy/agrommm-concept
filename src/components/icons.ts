@@ -4,7 +4,8 @@
  * drawn by hand in CropIcon.astro and are not part of this set.
  */
 import {
-  ArrowLeft, ArrowRight, ChevronDown, Download, FileText, FlaskConical, Info, Leaf, Menu, MessageCircle, Phone, X,
+  ArrowLeft, ArrowRight, ChevronDown, CircleCheck, CircleQuestionMark, CloudRain, Download, FileText, FlaskConical,
+  Hourglass, Info, Leaf, LocateFixed, MapPin, Menu, MessageCircle, Phone, Printer, X,
 } from '@lucide/astro';
 
 export const icons = {
@@ -20,6 +21,14 @@ export const icons = {
   organic: Leaf,
   trial: FlaskConical,
   document: FileText,
+  pin: MapPin,
+  locate: LocateFixed,
+  print: Printer,
+  /** The four verdicts of "Is it time to apply?" (`Verdict` in src/lib/apply-timing.ts). */
+  good: CircleCheck,
+  wait: Hourglass,
+  rain: CloudRain,
+  unknown: CircleQuestionMark,
 } as const;
 
 export type IconName = keyof typeof icons;

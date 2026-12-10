@@ -1,0 +1,50 @@
+---
+/**
+ * "Order a test pack" form on the "try it on 1 ha" page.
+ * A demo like the other forms: src/scripts/demo-forms.ts checks the fields and
+ * shows the thank-you message. Nothing is sent. Where a real backend goes: SECURITY.md.
+ */
+import FormField from './FormField.astro';
+import { cropIds } from '../data/crops';
+import { districts } from '../data/districts';
+import type { Lang } from '../i18n/config';
+import { t } from '../i18n/ui';
+import { monthNames, sentenceCase } from '../lib/dates';
+
+interface Props {
+  lang: Lang;
+  /** Prefix of the field ids, unique on the page. */
+  id: string;
+}
+const { lang, id } = Astro.props;
+const c = t(lang);
+const f = c.form;
+const o = c.trial;
+const fieldId = (name: string) => `${id}-${name}`;
+const districtOptions = [{ value: '', label: o.districtChoose }, ...districts.map((district) => ({ value: district.id, label: district.name }))];
+const cropOptions = [{ value: '', label: f.cropAny }, ...cropIds.map((crop) => ({ value: crop, label: c.crops[crop].name }))];
+const monthOptions = [{ value: '', label: o.monthAny }, ...monthNames(lang).map((name, i) => ({ value: String(i + 1), label: sentenceCase(name, lang) }))];
+---
+<div>
+  <form data-demo-form novalidate class="grid gap-5 sm:grid-cols-2"
+    data-required="name,district" data-either="phone,email" data-email="email"
+    data-msg-required={f.errors.required} data-msg-either={f.errors.either} data-msg-email={f.errors.email}>
+    <FormField id={fieldId('name')} name="name" label={f.name} autocomplete="name" wide />
+    <FormField id={fieldId('phone')} name="phone" label={f.phone} type="tel" autocomplete="tel" inputmode="tel" describedBy={fieldId('contact-hint')} />
+    <FormField id={fieldId('email')} name="email" label={f.email} type="email" autocomplete="email" inputmode="email" describedBy={fieldId('contact-hint')} />
+    <p id={fieldId('contact-hint')} class="field-hint -mt-3 sm:col-span-2">{f.contactHint}</p>
+    <FormField id={fieldId('district')} name="district" label={o.district} as="select" options={districtOptions} />
+    <FormField id={fieldId('crop')} name="crop" label={f.crop} as="select" options={cropOptions} />
+    <FormField id={fieldId('ha')} name="ha" label={o.fieldSize} type="number" inputmode="decimal" optional={f.optional} />
+    <FormField id={fieldId('month')} name="month" label={o.sowingMonth} as="select" options={monthOptions} />
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-2 sm:col-span-2">
+      <button type="submit" class="btn btn-primary">{o.submit}</button>
+      <p class="max-w-sm text-sm text-soil-700">{o.consent}</p>
+    </div>
+    <p class="text-sm text-soil-700 sm:col-span-2">{f.demoNote}</p>
+  </form>
+  <div data-success hidden tabindex="-1" role="status" class="rounded-2xl border border-field-600 bg-field-100 p-6 text-field-900">
+    <p class="font-serif text-2xl">{o.success}</p>
+    <p class="mt-2 text-sm">{f.demoNote}</p>
+  </div>
+</div>

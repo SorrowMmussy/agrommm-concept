@@ -3,6 +3,7 @@ import { defineConfig } from 'astro/config';
 
 /** Hosts the browser may contact besides this site. Keep in step with SECURITY.md. */
 const ESRI_TILES = 'https://server.arcgisonline.com';
+const OSM_TILES = 'https://tile.openstreetmap.org';
 const OPEN_METEO = 'https://api.open-meteo.com';
 
 export default defineConfig({
@@ -18,7 +19,7 @@ export default defineConfig({
     csp: {
       directives: [
         "default-src 'self'",
-        `img-src 'self' data: ${ESRI_TILES}`,
+        `img-src 'self' data: ${ESRI_TILES} ${OSM_TILES}`,
         `connect-src 'self' ${OPEN_METEO}`,
         "font-src 'self'",
         "object-src 'none'",

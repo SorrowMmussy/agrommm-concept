@@ -1,6 +1,7 @@
-// Menu button below 1280 px: a disclosure that shows and hides the page links.
+// The header's two disclosures: the menu button below 1280 px, and the "Tools" list on wide screens.
 
-export function initMenu(): void {
+/** Menu button: shows and hides the page links. */
+function initMenuButton(): void {
   const toggle = document.querySelector<HTMLButtonElement>('[data-menu-toggle]');
   const panel = document.querySelector<HTMLElement>('[data-mobile-nav]');
   if (!toggle || !panel) return;
@@ -22,4 +23,43 @@ export function initMenu(): void {
     }
   });
   panel.querySelectorAll('a').forEach((link) => link.addEventListener('click', () => setOpen(false)));
+}
+
+/**
+ * A menu group: a button that opens a short list of links under it.
+ * Closes on Escape (focus goes back to the button), on a click elsewhere, and when focus leaves the group.
+ */
+function initNavGroup(group: HTMLElement): void {
+  const button = group.querySelector<HTMLButtonElement>('button[aria-controls]');
+  const panel = button ? document.getElementById(button.getAttribute('aria-controls') ?? '') : null;
+  if (!button || !panel) return;
+
+  const isOpen = () => button.getAttribute('aria-expanded') === 'true';
+  const setOpen = (open: boolean) => {
+    button.setAttribute('aria-expanded', String(open));
+    panel.hidden = !open;
+  };
+
+  button.addEventListener('click', () => setOpen(!isOpen()));
+  group.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && isOpen()) {
+      setOpen(false);
+      button.focus();
+    } else if (event.key === 'ArrowDown' && event.target === button) {
+      event.preventDefault();
+      setOpen(true);
+      panel.querySelector<HTMLAnchorElement>('a')?.focus();
+    }
+  });
+  group.addEventListener('focusout', (event) => {
+    if (event.relatedTarget instanceof Node && !group.contains(event.relatedTarget)) setOpen(false);
+  });
+  document.addEventListener('pointerdown', (event) => {
+    if (isOpen() && event.target instanceof Node && !group.contains(event.target)) setOpen(false);
+  });
+}
+
+export function initMenu(): void {
+  initMenuButton();
+  document.querySelectorAll<HTMLElement>('[data-nav-group]').forEach(initNavGroup);
 }

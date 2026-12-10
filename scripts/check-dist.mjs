@@ -18,7 +18,7 @@ const DIST = 'dist';
 const SOURCES = ['src', 'scripts', 'public', 'docs', 'tests', '.github'];
 const TEXT_FILE = /\.(html|css|js|mjs|ts|astro|json|svg|txt|xml|md|yml|yaml|pdf)$|^[^.]+$/i;
 /** Pages that show figures from src/data/example-data.ts and so must carry the "Example" tag. */
-const EXAMPLE_PAGES = ['home', 'results', 'calculator', 'field'];
+const EXAMPLE_PAGES = ['home', 'results', 'calculator', 'field', 'trial'];
 
 if (!existsSync(join(DIST, 'index.html'))) {
   console.error('No build found. Run "npm run build" first.');

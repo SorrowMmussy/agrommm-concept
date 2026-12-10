@@ -3,7 +3,7 @@ import { cropIds } from '../../src/data/crops';
 import { downloadFiles, downloadHref } from '../../src/data/downloads';
 import { events, testimonials, trials } from '../../src/data/example-data';
 import { defaultLang, isLang, langs, localeOf } from '../../src/i18n/config';
-import { allRoutes, askHref, cropHref, cropsHref, href, navPages, otherLangs, pageKeys, pathOf } from '../../src/i18n/routes';
+import { allRoutes, askHref, cropHref, cropsHref, href, navMenu, navPages, otherLangs, pageKeys, pathOf, toolPages, trialMapHref } from '../../src/i18n/routes';
 import { company, t, ui } from '../../src/i18n/ui';
 import { bannerBootScript } from '../../src/lib/banner';
 
@@ -44,6 +44,7 @@ describe('routes', () => {
   it('keeps the URLs the first version of the site had', () => {
     expect(allRoutes().filter((r) => r.lang === 'lt').map((r) => r.path)).toEqual([
       '/', '/rezultatai/', '/skaiciuokle/', '/zemelapyje/', '/apie/', '/partneriams/', '/kontaktai/',
+      '/isbandykite-1-ha/', '/ar-laikas-naudoti/',
       '/kulturos/grand-mix/', '/kulturos/bulves/', '/kulturos/kukuruzai/', '/kulturos/rapsai/', '/kulturos/pupos-zirniai/', '/kulturos/kanapes/',
     ]);
   });
@@ -56,6 +57,25 @@ describe('routes', () => {
   it('builds the anchor links', () => {
     expect(cropsHref('en')).toBe('/en/#crops');
     expect(askHref('lt')).toBe('/kontaktai/#ask');
+    expect(trialMapHref('en')).toBe('/en/results/#trial-map');
+  });
+  it('gives the new pages their own addresses', () => {
+    expect(href('trial', 'lt')).toBe('/isbandykite-1-ha/');
+    expect(href('trial', 'en')).toBe('/en/try-on-1-ha/');
+    expect(href('timing', 'lt')).toBe('/ar-laikas-naudoti/');
+    expect(href('timing', 'en')).toBe('/en/time-to-apply/');
+  });
+  it('reaches every page but home and contact from the menu, each once', () => {
+    expect([...navPages].sort()).toEqual(pageKeys.filter((page) => page !== 'home' && page !== 'contact').sort());
+    expect(new Set(navPages).size).toBe(navPages.length);
+  });
+  it('folds the three tools into one menu group, with a label and a hint for each', () => {
+    const groups = navMenu.filter((item) => typeof item !== 'string');
+    expect(groups).toEqual([{ group: 'tools', pages: toolPages }]);
+    for (const lang of langs) {
+      expect(t(lang).nav.tools).toBeTruthy();
+      for (const page of toolPages) expect(t(lang).nav.toolHints[page]).toBeTruthy();
+    }
   });
   it('has a menu label for every menu page', () => {
     for (const lang of langs) for (const page of navPages) expect(t(lang).nav[page]).toBeTruthy();

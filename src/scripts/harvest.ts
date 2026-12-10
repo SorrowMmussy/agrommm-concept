@@ -1,0 +1,103 @@
+// "Compare your harvest" on the "try it on 1 ha" page: reads the two strips, shows the difference.
+// Nothing leaves the browser. The maths lives in src/lib/strip-trial.ts.
+import { cropIds, type CropId } from '../data/crops';
+import { fieldEconomics, pricing, trials } from '../data/example-data';
+import { documentLang } from '../i18n/config';
+import { t } from '../i18n/ui';
+import { shortDate } from '../lib/dates';
+import { formatters } from '../lib/format';
+import { harvestTexts, type HarvestConfig, type HarvestOut } from '../lib/harvest-view';
+import { cropFromParam } from '../lib/params';
+import { costPerHa } from '../lib/pricing';
+import { compareStrips, type HarvestInput } from '../lib/strip-trial';
+import { latestPerCrop } from '../lib/trials';
+import { must, outputs, readConfig } from './dom';
+
+/** Class on <html> while the card is being printed: print CSS then shows the card alone (global.css). */
+const PRINT_CLASS = 'print-card';
+
+/** A number field's value, or null when it is empty or not a number. */
+const numberOrNull = (input: HTMLInputElement): number | null => (Number.isFinite(input.valueAsNumber) ? input.valueAsNumber : null);
+
+export function initHarvest(root: HTMLElement): void {
+  const config = readConfig<HarvestConfig>(root, 'harvest');
+  const lang = documentLang();
+  const f = formatters(lang);
+  const form = must<HTMLFormElement>(root, 'form');
+  const crop = must<HTMLSelectElement>(root, '#hv-crop');
+  const control = must<HTMLInputElement>(root, '#hv-control');
+  const treated = must<HTMLInputElement>(root, '#hv-treated');
+  const controlMoisture = must<HTMLInputElement>(root, '#hv-control-moisture');
+  const treatedMoisture = must<HTMLInputElement>(root, '#hv-treated-moisture');
+  const price = must<HTMLInputElement>(root, '#hv-price');
+  const error = must<HTMLElement>(root, '#hv-yield-error');
+  const card = must<HTMLElement>(root, '[data-result]');
+  const printButton = must<HTMLButtonElement>(root, '[data-print]');
+  const write = outputs<HarvestOut | 'crop' | 'date'>(card);
+  const examples = latestPerCrop(trials);
+
+  const selectedCrop = (): CropId => cropFromParam(crop.value) ?? cropIds[0];
+  /** Until the visitor types a yield of their own, the fields follow the example trial of the chosen crop. */
+  let ownYields = false;
+  // The error text waits until the visitor leaves a yield field, then follows each keystroke until it is fixed.
+  let errorShown = false;
+
+  function applyCropDefaults(): void {
+    const id = selectedCrop();
+    price.value = String(fieldEconomics[id].priceT);
+    const example = examples.find((trial) => trial.crop === id);
+    if (!ownYields && example) {
+      control.value = String(example.control);
+      treated.value = String(example.treated);
+    }
+  }
+
+  function update(leftField: boolean): void {
+    const id = selectedCrop();
+    const input: HarvestInput = {
+      controlT: control.valueAsNumber,
+      treatedT: treated.valueAsNumber,
+      controlMoisture: numberOrNull(controlMoisture),
+      treatedMoisture: numberOrNull(treatedMoisture),
+      priceT: price.valueAsNumber,
+      supplementPerHa: costPerHa(pricing[id]),
+    };
+    const result = compareStrips(input);
+    errorShown = !result.valid && (errorShown || leftField);
+    error.hidden = !errorShown;
+    for (const field of [control, treated]) {
+      if (errorShown) field.setAttribute('aria-invalid', 'true');
+      else field.removeAttribute('aria-invalid');
+    }
+    // Without two usable yields the last figures stay, greyed out.
+    card.classList.toggle('opacity-50', !result.valid);
+    printButton.disabled = !result.valid;
+    if (!result.valid) return;
+    card.dataset.sign = result.diffT > 0 ? 'gain' : result.diffT < 0 ? 'loss' : 'even';
+    write({ ...harvestTexts(result, input, f, config), crop: t(lang).crops[id].name });
+  }
+
+  crop.addEventListener('change', () => {
+    applyCropDefaults();
+    update(false);
+  });
+  for (const field of [control, treated]) {
+    field.addEventListener('input', () => {
+      ownYields = true;
+      update(false);
+    });
+    field.addEventListener('change', () => update(true));
+  }
+  for (const field of [controlMoisture, treatedMoisture, price]) field.addEventListener('input', () => update(false));
+  form.addEventListener('submit', (event) => event.preventDefault());
+
+  printButton.addEventListener('click', () => {
+    document.documentElement.classList.add(PRINT_CLASS);
+    window.print();
+  });
+  window.addEventListener('afterprint', () => document.documentElement.classList.remove(PRINT_CLASS));
+
+  // The date line of the card shows only on paper.
+  write({ date: shortDate(new Date(), lang) });
+  update(false);
+}

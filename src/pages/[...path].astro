@@ -14,6 +14,8 @@ import Dealers from '../views/Dealers.astro';
 import FieldCalc from '../views/FieldCalc.astro';
 import Home from '../views/Home.astro';
 import Results from '../views/Results.astro';
+import Timing from '../views/Timing.astro';
+import Trial from '../views/Trial.astro';
 
 export const getStaticPaths = (() =>
   allRoutes().map(({ lang, route, path }) => ({
@@ -36,6 +38,8 @@ const views: Record<PageKey, (props: { lang: Lang }) => unknown> = {
   about: About,
   dealers: Dealers,
   contact: Contact,
+  trial: Trial,
+  timing: Timing,
 };
 const View = route.page === 'crop' ? null : views[route.page];
 ---

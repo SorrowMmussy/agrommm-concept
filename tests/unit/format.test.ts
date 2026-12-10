@@ -35,6 +35,22 @@ describe('formatters', () => {
     expect(en.signedPct(0)).toBe('0%');
   });
 
+  it('writes zero without a sign, however it was reached', () => {
+    expect(lt.fixed(-0.04, 1)).toBe('0,0');
+    expect(en.fixed(-0, 1)).toBe('0.0');
+    expect(en.num(-0.004, 2)).toBe('0');
+    expect(plain(lt.unit(-0.01, 'mm'))).toBe('0 mm');
+    expect(lt.fixed(-0.06, 1)).toBe('−0,1');
+    expect(en.fixed(-10.04, 1)).toBe('−10.0');
+  });
+
+  it('puts a plus on a plain gain, a real minus on a loss and nothing on zero', () => {
+    expect(lt.signed(0.9)).toBe('+0,9');
+    expect(en.signed(-0.31, 2)).toBe('−0.31');
+    expect(en.signed(0)).toBe('0');
+    expect(lt.signed(Number.NaN)).toBe('0');
+  });
+
   it('formats plain numbers and units', () => {
     expect(plain(lt.num(10000, 0))).toBe('10 000');
     expect(en.num(10000, 0)).toBe('10,000');

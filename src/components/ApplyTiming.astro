@@ -1,0 +1,208 @@
+---
+/**
+ * "Is it time to apply?": pick a district centre, see today's soil temperature
+ * and a verdict for each of the next days. `full` adds the chart and the table.
+ * Nothing is asked from the weather service until the visitor picks a place.
+ * Script: src/scripts/apply-timing.ts. Rules: src/lib/apply-timing.ts. Settings: src/data/apply-rules.ts.
+ */
+import Icon from './Icon.astro';
+import VerdictIcon from './VerdictIcon.astro';
+import { applyRules, forecastRequest, soilScaleC } from '../data/apply-rules';
+import { districts } from '../data/districts';
+import type { Lang } from '../i18n/config';
+import { href } from '../i18n/routes';
+import { t } from '../i18n/ui';
+import { scaleShare } from '../lib/forecast-chart';
+import { fill, formatters } from '../lib/format';
+import type { TimingConfig } from '../lib/timing-view';
+
+interface Props {
+  lang: Lang;
+  /** `compact` on the home page, `full` on the page of its own. */
+  variant?: 'compact' | 'full';
+  /** Prefix of the ids, unique on the page. */
+  id?: string;
+}
+const { lang, variant = 'full', id = 'timing' } = Astro.props;
+const c = t(lang);
+const w = c.timing;
+const f = formatters(lang);
+const units = c.common.units;
+const full = variant === 'full';
+const dayCount = forecastRequest.days;
+const dayIndexes = Array.from({ length: dayCount }, (_, i) => i);
+
+/** Stands where today's temperature will be, before there is a forecast. */
+const noReading = `–\u00a0${units.celsius}`;
+
+const config: TimingConfig = {
+  rules: applyRules,
+  scale: soilScaleC,
+  units: { celsius: units.celsius, mm: units.mm },
+  today: w.today,
+  myPlace: w.myPlace,
+  heading: w.heading,
+  range: w.range,
+  noData: w.noData,
+  verdicts: w.verdicts,
+  nextGood: w.nextGood,
+  noneGood: w.noneGood,
+  goodCount: w.goodCount,
+  updated: w.updated,
+  loading: w.loading,
+  errors: w.errors,
+  summary: w.summary,
+  noReading,
+  chart: {
+    ...w.chart,
+    limit: fill(w.chart.limit, { limit: f.unit(applyRules.minSoilTempC, units.celsius) }),
+    heavy: fill(w.chart.heavy, { limit: f.unit(applyRules.heavyRainMm, units.mm) }),
+  },
+};
+
+/** Where the "warm enough" mark sits on the thermometer, per cent from the left. */
+const limitShare = scaleShare(applyRules.minSoilTempC, soilScaleC.min, soilScaleC.max);
+const degrees = (value: number) => f.unit(value, units.celsius);
+
+// The week: a row of seven on a wide widget. On a narrow one the home page keeps a row of small marks, the full page lists the days.
+const weekList = full ? 'grid gap-1.5 @4xl:grid-cols-7 @4xl:gap-2' : 'grid grid-cols-7 gap-1 @4xl:gap-2';
+const weekCell = full
+  ? 'grid grid-cols-[3rem_1fr_auto] items-center gap-x-3 px-3 py-2.5 @4xl:flex @4xl:flex-col @4xl:items-start @4xl:gap-2 @4xl:p-3.5'
+  : 'flex flex-col items-center gap-1.5 px-0.5 py-2.5 text-center @4xl:items-start @4xl:gap-2 @4xl:p-3.5 @4xl:text-left';
+const cell = 'px-3 py-2.5 sm:px-4';
+/** The full page has only the page title above the widget; on the home page it sits under a section title. */
+const Heading = full ? 'h2' : 'h3';
+---
+{/* One column that may shrink below its content, so the wide data table scrolls in its own box. */}
+<div class="@container grid grid-cols-[minmax(0,1fr)] gap-5" data-timing={JSON.stringify(config)} data-variant={variant} data-state="idle">
+  <div class="grid gap-x-3 gap-y-2 sm:grid-cols-[minmax(0,22rem)_auto] sm:items-end sm:justify-start">
+    <div>
+      <label for={`${id}-place`} class="field-label">{w.place}</label>
+      <select id={`${id}-place`} class="field" data-place autocomplete="off">
+        <option value="">{w.placeChoose}</option>
+        {districts.map((district) => <option value={district.id}>{district.name}</option>)}
+      </select>
+    </div>
+    <button type="button" class="btn btn-ghost justify-self-start text-soil-900" data-locate aria-describedby={`${id}-privacy`}>
+      <Icon name="locate" />{w.locate}
+    </button>
+    <p id={`${id}-privacy`} class="field-hint sm:col-span-2">{w.privacy}</p>
+  </div>
+
+  <div class="on-dark rounded-3xl bg-soil-900 p-6 @2xl:p-8">
+    <div class="grid gap-x-10 gap-y-7 @2xl:grid-cols-2 @2xl:items-center">
+      <div>
+        <p class="text-soil-200" data-out="heading">{w.today}</p>
+        <p class="mt-1 font-serif text-6xl leading-none font-semibold text-wheat-400 tabular-nums @2xl:text-7xl" data-out="soil">{noReading}</p>
+        <p class="mt-3 text-soil-200">{w.soilLabel}</p>
+        <p class="text-sm text-soil-200" data-range-line hidden>{w.rangeLabel}: <span class="tabular-nums" data-out="range"></span></p>
+        <svg class="mt-5 block h-14 w-full overflow-visible text-xs" aria-hidden="true" focusable="false">
+          <rect y="6" width="100%" height="8" rx="4" class="fill-soil-600" />
+          <rect x={`${limitShare}%`} y="6" width={`${100 - limitShare}%`} height="8" rx="4" class="fill-field-600" />
+          <line x1={`${limitShare}%`} x2={`${limitShare}%`} y1="0" y2="20" stroke-width="2" class="stroke-soil-200" />
+          <circle cx="0" cy="10" r="8" stroke-width="3" class="fill-wheat-400 stroke-soil-900" data-marker display="none" />
+          <text x="0" y="36" class="fill-soil-200 tabular-nums">{degrees(soilScaleC.min)}</text>
+          <text x={`${limitShare}%`} y="36" text-anchor="middle" class="fill-paper font-semibold tabular-nums">{degrees(applyRules.minSoilTempC)}</text>
+          <text x="100%" y="36" text-anchor="end" class="fill-soil-200 tabular-nums">{degrees(soilScaleC.max)}</text>
+          <text x={`${limitShare / 2}%`} y="52" text-anchor="middle" class="fill-soil-200">{w.scaleCold}</text>
+          <text x={`${(100 + limitShare) / 2}%`} y="52" text-anchor="middle" class="fill-soil-200">{w.scaleWarm}</text>
+        </svg>
+      </div>
+
+      <div class="border-t border-soil-700 pt-6 @2xl:border-t-0 @2xl:border-l @2xl:pt-0 @2xl:pl-10">
+        <p class="text-lg text-soil-200" data-message>{w.idle}</p>
+        <button type="button" class="btn btn-accent btn-sm mt-4" data-retry hidden>{w.retry}</button>
+        <div data-verdict-result hidden>
+          <p class="inline-flex items-center gap-2.5 rounded-full bg-(--verdict-tint) py-2 pr-5 pl-3 text-(--verdict-ink)" data-verdict="unknown" data-today-verdict>
+            <VerdictIcon size={24} />
+            <span class="font-serif text-2xl leading-tight font-semibold" data-out="verdict"></span>
+          </p>
+          <p class="mt-4 text-lg" data-out="reason"></p>
+          <p class="mt-2 text-soil-200" data-out="next"></p>
+        </div>
+        <p class="sr-only" role="status" data-live></p>
+      </div>
+    </div>
+  </div>
+
+  <div data-week hidden class="transition-opacity duration-(--dur-2)">
+    <Heading class="font-sans text-base font-semibold">{fill(w.weekTitle, { days: dayCount })}</Heading>
+    <ol class:list={['mt-3', weekList]}>
+      {dayIndexes.map((i) => (
+        <li data-day={i} data-verdict="unknown"
+          class:list={['rounded-xl border border-line bg-(--verdict-tint) aria-[current=date]:border-2 aria-[current=date]:border-soil-900', weekCell]}>
+          <p class="leading-tight">
+            <span class="block font-semibold" data-out="weekdayShort"></span>
+            <span class="block text-xs text-soil-700 tabular-nums" data-out="dayNumber"></span>
+          </p>
+          <p class="flex items-center gap-2 text-(--verdict-ink)">
+            <VerdictIcon />
+            <span class:list={['text-sm leading-tight font-semibold', !full && 'sr-only @4xl:not-sr-only']} data-out="verdict"></span>
+          </p>
+          <p class:list={['tabular-nums', full && 'text-right @4xl:text-left']}>
+            <span class:list={['font-serif font-semibold', full ? 'block text-xl' : 'hidden text-xl @4xl:block']} data-out="soil"></span>
+            {!full && <span class="block text-xs font-semibold @4xl:hidden" data-out="soilShort"></span>}
+            <span class:list={['text-xs text-soil-700', full ? 'block' : 'hidden @4xl:block']} data-out="rain"></span>
+          </p>
+        </li>
+      ))}
+    </ol>
+  </div>
+
+  {full && (
+    <figure class="rounded-2xl border border-line bg-surface p-5 transition-opacity duration-(--dur-2) md:p-7" data-chart-figure hidden>
+      <h2 class="text-2xl">{w.chartTitle}</h2>
+      <figcaption class="mt-1 max-w-3xl text-soil-700" data-out="summary"></figcaption>
+      <div class="relative mt-5 rounded-lg" data-chart tabindex="0" role="group" aria-label={w.chartTitle} aria-describedby={`${id}-chart-hint`}></div>
+      <p id={`${id}-chart-hint`} class="mt-3 text-sm text-soil-700">{w.chartHint}</p>
+      <p class="sr-only" aria-live="polite" data-chart-live></p>
+      <details class="mt-2 text-sm">
+        <summary class="inline-flex min-h-11 cursor-pointer items-center rounded-md font-semibold text-field-700 underline-offset-4 hover:underline">{c.common.showTable}</summary>
+        <div class="mt-2 overflow-x-auto" tabindex="0" role="group" aria-label={w.chartTitle}>
+          <table class="w-full min-w-152 text-left whitespace-nowrap">
+            <thead class="text-soil-700">
+              <tr class="border-b border-line">
+                <th scope="col" class={cell}>{w.cols.day}</th>
+                <th scope="col" class={cell}>{w.cols.verdict}</th>
+                <th scope="col" class:list={[cell, 'text-right']}>{w.cols.soil}</th>
+                <th scope="col" class:list={[cell, 'text-right']}>{w.cols.soilRange}</th>
+                <th scope="col" class:list={[cell, 'text-right']}>{w.cols.rain}</th>
+                <th scope="col" class:list={[cell, 'text-right']}>{w.cols.air}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {dayIndexes.map((i) => (
+                <tr class="border-b border-line" data-day-row={i} data-verdict="unknown">
+                  <th scope="row" class:list={[cell, 'font-medium']}><span data-out="weekday"></span>, <span data-out="date"></span></th>
+                  <td class={cell}><span class="inline-flex items-center gap-2"><VerdictIcon /><span data-out="verdict"></span></span></td>
+                  <td class:list={[cell, 'text-right font-semibold tabular-nums']} data-out="soil"></td>
+                  <td class:list={[cell, 'text-right tabular-nums']} data-out="soilRange"></td>
+                  <td class:list={[cell, 'text-right tabular-nums']} data-out="rain"></td>
+                  <td class:list={[cell, 'text-right tabular-nums']} data-out="air"></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </details>
+    </figure>
+  )}
+
+  <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-sm text-soil-700">
+    <p>
+      {w.creditLabel}{' '}
+      <a href="https://open-meteo.com/" rel="noopener noreferrer" class="inline-flex min-h-11 items-center rounded-sm font-semibold text-soil-950 underline underline-offset-4">{w.creditName}</a>
+      {' '}({w.creditLicence})<span data-updated-line hidden>. <span data-out="updated"></span></span>
+    </p>
+    {!full && (
+      <a href={href('timing', lang)} class="inline-flex min-h-11 items-center gap-2 rounded-sm font-semibold text-field-700 underline-offset-4 hover:underline">
+        {w.fullLink}<Icon name="forward" size={16} />
+      </a>
+    )}
+  </div>
+</div>
+
+<script>
+  import { initApplyTiming } from '../scripts/apply-timing';
+  document.querySelectorAll<HTMLElement>('[data-timing]').forEach(initApplyTiming);
+</script>
