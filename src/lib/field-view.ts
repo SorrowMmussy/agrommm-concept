@@ -11,6 +11,8 @@ export interface FieldConfig {
   hintDrawing: string;
   hintDrawn: string;
   hintEmpty: string;
+  /** The outline crosses itself: the corners were clicked out of order. */
+  hintCrossing: string;
   exampleFarm: string;
   zoomIn: string;
   zoomOut: string;

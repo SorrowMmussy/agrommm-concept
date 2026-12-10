@@ -16,7 +16,7 @@ import { t } from '../i18n/ui';
 import { fill, formatters } from '../lib/format';
 import { harvestTexts, type HarvestConfig } from '../lib/harvest-view';
 import { costPerHa } from '../lib/pricing';
-import { compareStrips, MOISTURE_LIMITS, YIELD_LIMITS, type HarvestInput } from '../lib/strip-trial';
+import { compareStrips, MOISTURE_LIMITS, PRICE_LIMITS, YIELD_LIMITS, type HarvestInput } from '../lib/strip-trial';
 import { latestPerCrop } from '../lib/trials';
 
 interface Props {
@@ -45,6 +45,7 @@ const initial: HarvestInput = {
 };
 const text = harvestTexts(compareStrips(initial), initial, f, config);
 const yieldLimits = { min: f.num(YIELD_LIMITS.min), max: f.num(YIELD_LIMITS.max, 0) };
+const priceLimits = { min: f.num(PRICE_LIMITS.min), max: f.num(PRICE_LIMITS.max, 0) };
 const bullet = 'mt-2.5 size-2 shrink-0 rounded-sm bg-wheat-500';
 const row = 'flex items-baseline justify-between gap-4 py-2.5';
 ---
@@ -133,9 +134,10 @@ const row = 'flex items-baseline justify-between gap-4 py-2.5';
           <p id="hv-moisture-hint" class="field-hint -mt-3 sm:col-span-2">{p.moistureHint}</p>
           <div class="sm:col-span-2">
             <label for="hv-price" class="field-label">{p.price}</label>
-            <input id="hv-price" name="price" type="number" inputmode="decimal" min="0" step="any" value={initial.priceT}
-              class="field max-w-xs tabular-nums" aria-describedby="hv-price-hint" />
+            <input id="hv-price" name="price" type="number" inputmode="decimal" min={PRICE_LIMITS.min} max={PRICE_LIMITS.max} step="any" value={initial.priceT}
+              class="field max-w-xs tabular-nums" aria-describedby="hv-price-hint hv-price-error" />
             <p id="hv-price-hint" class="field-hint">{p.priceHint}</p>
+            <p id="hv-price-error" class="field-error" hidden>{fill(p.priceError, priceLimits)}</p>
           </div>
         </form>
 

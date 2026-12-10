@@ -3,7 +3,7 @@ import { fieldEconomics, pricing } from '../../src/data/example-data';
 import { formatters } from '../../src/lib/format';
 import { harvestTexts, type HarvestConfig } from '../../src/lib/harvest-view';
 import { costPerHa } from '../../src/lib/pricing';
-import { atMoisture, compareStrips, isMoisture, isYield, MOISTURE_LIMITS, YIELD_LIMITS, type HarvestInput } from '../../src/lib/strip-trial';
+import { atMoisture, compareStrips, isMoisture, isPrice, isYield, MOISTURE_LIMITS, PRICE_LIMITS, YIELD_LIMITS, type HarvestInput } from '../../src/lib/strip-trial';
 import { stripDiagram } from '../../src/lib/strip-diagram';
 
 const plain = (text: string) => text.replace(/[  ]/g, ' ');
@@ -135,5 +135,20 @@ describe('stripDiagram', () => {
     expect(d.field.x + d.field.width).toBeLessThan(d.width);
     expect(d.field.y + d.field.height).toBeLessThan(d.height);
     expect(d.rows.every((y) => y > d.field.y && y < d.field.y + d.field.height)).toBe(true);
+  });
+});
+
+describe('isPrice', () => {
+  it('accepts an empty price and prices within the limits', () => {
+    expect(isPrice(null)).toBe(true);
+    expect(isPrice(0)).toBe(true);
+    expect(isPrice(PRICE_LIMITS.max)).toBe(true);
+    for (const crop of Object.keys(fieldEconomics) as (keyof typeof fieldEconomics)[]) expect(isPrice(fieldEconomics[crop].priceT), crop).toBe(true);
+  });
+  it('refuses a price above the limit, below zero or not a number', () => {
+    expect(isPrice(PRICE_LIMITS.max + 1)).toBe(false);
+    expect(isPrice(1e306)).toBe(false);
+    expect(isPrice(-5)).toBe(false);
+    expect(isPrice(Number.NaN)).toBe(false);
   });
 });

@@ -12,7 +12,7 @@ import { exampleField, fieldEconomics, pricing, PRICE_PER_KG, yieldGain } from '
 import type { Lang } from '../i18n/config';
 import { askHref } from '../i18n/routes';
 import { t } from '../i18n/ui';
-import { costKeys, fieldBudget, type FieldInput } from '../lib/field-economics';
+import { costKeys, fieldBudget, FIELD_LIMITS, type FieldInput } from '../lib/field-economics';
 import { budgetBars, budgetTexts, type FieldBar, type FieldConfig, type FieldOut } from '../lib/field-view';
 import { fill, formatters, round } from '../lib/format';
 import { polygonAreaHa } from '../lib/geo';
@@ -35,6 +35,7 @@ const config: FieldConfig = {
   hintDrawing: m.hintDrawing,
   hintDrawn: m.hintDrawn,
   hintEmpty: m.hintEmpty,
+  hintCrossing: m.hintCrossing,
   exampleFarm: m.exampleFarm,
   zoomIn: m.zoomIn,
   zoomOut: m.zoomOut,
@@ -52,6 +53,8 @@ const initialInput: FieldInput = {
   pricing: pricing[firstCrop],
 };
 const budget = fieldBudget(initialInput);
+/** The limits as the error texts write them. */
+const limitText = (key: keyof typeof FIELD_LIMITS) => ({ min: f.num(FIELD_LIMITS[key].min), max: f.num(FIELD_LIMITS[key].max, 0) });
 const text = budgetTexts(budget, initialInput, f, config);
 const bars = budgetBars(budget);
 
@@ -60,6 +63,8 @@ const scenarios = [
   { title: m.with, cost: 'withCost', revenue: 'withRevenue', profit: 'withProfit', box: 'border-field-600 bg-field-100' },
 ] as const satisfies readonly { title: string; cost: FieldBar; revenue: FieldBar; profit: FieldOut; box: string }[];
 /** Bars start at 0 width; the script sets the real width. Without JavaScript the figures beside them still show. */
+/** An amount too long for its card (the largest field the page accepts, on a phone) wraps instead of spilling out. */
+const amountWrap = 'wrap-anywhere';
 const num = 'px-3 py-2.5 text-right tabular-nums sm:px-4';
 ---
 <Layout lang={lang} route={{ page: 'field' }} title={m.title} description={m.lead}>
@@ -84,7 +89,7 @@ const num = 'px-3 py-2.5 text-right tabular-nums sm:px-4';
             <button type="button" data-act="clear" class="btn btn-ghost btn-sm">{m.clear}</button>
             <button type="button" data-act="example" class="btn btn-ghost btn-sm">{m.example}</button>
           </div>
-          <p data-hint class="mt-3 text-sm text-soil-700" aria-live="polite">{m.hintIdle}</p>
+          <p data-hint class="mt-3 text-sm text-soil-700 data-error:font-medium data-error:text-error-700" aria-live="polite">{m.hintIdle}</p>
           <div class="relative isolate mt-3 overflow-hidden rounded-2xl border border-line bg-soil-200">
             <div data-map class="z-0 h-96 w-full md:h-120" role="group" aria-label={m.mapAlt}></div>
             <div class="pointer-events-none absolute top-3 right-3 z-10 rounded-xl bg-paper px-4 py-2.5">
@@ -98,17 +103,20 @@ const num = 'px-3 py-2.5 text-right tabular-nums sm:px-4';
           <CropRadioGroup lang={lang} legend={m.crop} />
           <div>
             <label for="fc-ha" class="field-label">{m.manual}</label>
-            <input id="fc-ha" name="ha" type="number" inputmode="decimal" min="0" step="any" value={initialInput.areaHa} class="field tabular-nums" aria-describedby="fc-ha-hint" />
+            <input id="fc-ha" name="ha" type="number" inputmode="decimal" min={FIELD_LIMITS.areaHa.min} max={FIELD_LIMITS.areaHa.max} step="any" value={initialInput.areaHa} class="field tabular-nums" aria-describedby="fc-ha-hint fc-ha-error" />
             <p id="fc-ha-hint" class="field-hint">{m.manualHint}</p>
+            <p id="fc-ha-error" class="field-error" hidden>{fill(m.areaError, limitText('areaHa'))}</p>
           </div>
           <div class="grid grid-cols-2 gap-4">
             <div>
               <label for="fc-yield" class="field-label">{m.yield}</label>
-              <input id="fc-yield" name="yield" type="number" inputmode="decimal" min="0" step="any" value={initialInput.yieldT} class="field tabular-nums" />
+              <input id="fc-yield" name="yield" type="number" inputmode="decimal" min={FIELD_LIMITS.yieldT.min} max={FIELD_LIMITS.yieldT.max} step="any" value={initialInput.yieldT} class="field tabular-nums" aria-describedby="fc-yield-error" />
+              <p id="fc-yield-error" class="field-error" hidden>{fill(m.yieldError, limitText('yieldT'))}</p>
             </div>
             <div>
               <label for="fc-price" class="field-label">{m.price}</label>
-              <input id="fc-price" name="price" type="number" inputmode="decimal" min="0" step="any" value={initialInput.priceT} class="field tabular-nums" />
+              <input id="fc-price" name="price" type="number" inputmode="decimal" min={FIELD_LIMITS.priceT.min} max={FIELD_LIMITS.priceT.max} step="any" value={initialInput.priceT} class="field tabular-nums" aria-describedby="fc-price-error" />
+              <p id="fc-price-error" class="field-error" hidden>{fill(m.priceError, limitText('priceT'))}</p>
             </div>
           </div>
           <div>
@@ -131,23 +139,23 @@ const num = 'px-3 py-2.5 text-right tabular-nums sm:px-4';
           <ExampleTag lang={lang} long />
         </div>
 
-        <div class="mt-8 grid gap-6 lg:grid-cols-[1.2fr_1fr]" aria-live="polite">
+        <div class="mt-8 grid gap-6 transition-opacity duration-(--dur-2) lg:grid-cols-[1.2fr_1fr]" aria-live="polite" data-result>
           <div class="grid gap-4 sm:grid-cols-2">
             {scenarios.map((s) => (
               <div class:list={['rounded-2xl border p-6', s.box]}>
                 <h3 class="text-2xl">{s.title}</h3>
                 <div class="mt-5 grid gap-4">
                   <div>
-                    <div class="flex justify-between gap-3"><span class="text-sm text-soil-700">{m.costLabel}</span><span class="font-semibold tabular-nums" data-out={s.cost}>{text[s.cost]}</span></div>
+                    <div class="flex justify-between gap-3"><span class="text-sm text-soil-700">{m.costLabel}</span><span class:list={['font-semibold tabular-nums', amountWrap]} data-out={s.cost}>{text[s.cost]}</span></div>
                     <MeterBar name={s.cost} share={bars[s.cost]} fill="fill-soil-400" />
                   </div>
                   <div>
-                    <div class="flex justify-between gap-3"><span class="text-sm text-soil-700">{m.revenueLabel}</span><span class="font-semibold tabular-nums" data-out={s.revenue}>{text[s.revenue]}</span></div>
+                    <div class="flex justify-between gap-3"><span class="text-sm text-soil-700">{m.revenueLabel}</span><span class:list={['font-semibold tabular-nums', amountWrap]} data-out={s.revenue}>{text[s.revenue]}</span></div>
                     <MeterBar name={s.revenue} share={bars[s.revenue]} fill="fill-field-600" />
                   </div>
                   <div class="border-t border-line-strong pt-4">
                     <span class="block text-sm text-soil-700">{m.profitLabel}</span>
-                    <span class="block font-serif text-3xl font-semibold tabular-nums" data-out={s.profit}>{text[s.profit]}</span>
+                    <span class:list={['block font-serif text-3xl font-semibold tabular-nums', amountWrap]} data-out={s.profit}>{text[s.profit]}</span>
                   </div>
                 </div>
               </div>
@@ -163,7 +171,7 @@ const num = 'px-3 py-2.5 text-right tabular-nums sm:px-4';
             </dl>
             <div class="mt-6 border-t border-soil-700 pt-5">
               <p class="text-sm text-soil-200">{m.surplus}</p>
-              <p class="mt-1 font-serif text-5xl font-semibold text-wheat-400 tabular-nums" data-out="surplus">{text.surplus}</p>
+              <p class:list={['mt-1 font-serif text-5xl font-semibold text-wheat-400 tabular-nums', amountWrap]} data-out="surplus">{text.surplus}</p>
               <p class="mt-1 text-soil-200 tabular-nums"><span data-out="surplusPerHa">{text.surplusPerHa}</span> {m.perHa}</p>
             </div>
             <a href={quoteHref(config.askHref, firstCrop, initialInput.areaHa)} class="btn btn-accent mt-6" data-quote>{m.quote}</a>

@@ -4,10 +4,10 @@ import type * as Leaflet from 'leaflet';
 import { cropIds, type CropId } from '../data/crops';
 import { exampleField, fieldEconomics, pricing } from '../data/example-data';
 import { documentLang } from '../i18n/config';
-import { fieldBudget, type FieldInput } from '../lib/field-economics';
+import { fieldBudget, isFieldValue, type FieldInput, type FieldLimit } from '../lib/field-economics';
 import { budgetBars, budgetTexts, type FieldConfig, type FieldOut } from '../lib/field-view';
 import { formatters, round } from '../lib/format';
-import { polygonAreaHa, type LatLng } from '../lib/geo';
+import { crossesItself, polygonAreaHa, type LatLng } from '../lib/geo';
 import { cropFromParam, quoteHref, readPrefill } from '../lib/params';
 import { checkedValue, must, outputs, readConfig } from './dom';
 import { createMap, tileSources } from './leaflet-map';
@@ -20,6 +20,10 @@ const positive = (input: HTMLInputElement): number => {
   const value = input.valueAsNumber;
   return Number.isFinite(value) && value > 0 ? value : 0;
 };
+
+/** What a number field holds: null when it is empty (it counts as 0), NaN when the text is not a number. */
+const typed = (input: HTMLInputElement): number | null =>
+  input.value === '' && !input.validity.badInput ? null : input.valueAsNumber;
 
 export async function initFieldCalc(root: HTMLElement): Promise<void> {
   const config = readConfig<FieldConfig>(root, 'field');
@@ -38,8 +42,37 @@ export async function initFieldCalc(root: HTMLElement): Promise<void> {
   const buttons = { draw: button('draw'), finish: button('finish'), clear: button('clear'), example: button('example') };
   const radios = Array.from(root.querySelectorAll<HTMLInputElement>('input[name="crop"]'));
   const bars = Array.from(root.querySelectorAll<SVGRectElement>('[data-bar]'));
+  const result = must<HTMLElement>(root, '[data-result]');
+  /** The fields with limits, each with its error text (FIELD_LIMITS in src/lib/field-economics.ts). */
+  const limited: { key: FieldLimit; input: HTMLInputElement; error: HTMLElement }[] = [
+    { key: 'areaHa', input: area, error: must<HTMLElement>(root, '#fc-ha-error') },
+    { key: 'yieldT', input: yieldInput, error: must<HTMLElement>(root, '#fc-yield-error') },
+    { key: 'priceT', input: priceInput, error: must<HTMLElement>(root, '#fc-price-error') },
+  ];
+  /** Fields whose error is on show: it appears once the visitor leaves the field, then follows each keystroke until fixed. */
+  const showing = new Set<HTMLInputElement>();
+
+  /** Shows or hides the error of each field; true when every field can be used. `left`: the field just left (or filled from the map). */
+  const checkLimits = (left: HTMLInputElement | null): boolean => {
+    let valid = true;
+    for (const { key, input, error } of limited) {
+      const ok = isFieldValue(key, typed(input));
+      valid &&= ok;
+      if (ok) showing.delete(input);
+      else if (input === left) showing.add(input);
+      error.hidden = !showing.has(input);
+      if (showing.has(input)) input.setAttribute('aria-invalid', 'true');
+      else input.removeAttribute('aria-invalid');
+    }
+    return valid;
+  };
 
   const selectedCrop = (): CropId => cropFromParam(checkedValue(radios)) ?? cropIds[0];
+  /** The line above the map. `error`: it reports a problem (shown in the error colour). */
+  const setHint = (text: string, error = false) => {
+    hint.textContent = text;
+    hint.toggleAttribute('data-error', error);
+  };
   const showMapArea = (hectares: number) => write({ mapArea: f.unit(hectares, config.unitHa) });
 
   /** Usual yield and price of the chosen crop go into the fields; the farmer can overwrite them. */
@@ -50,8 +83,15 @@ export async function initFieldCalc(root: HTMLElement): Promise<void> {
     root.dataset.crop = selectedCrop();
   };
 
-  function calc(): void {
+  function calc(left: HTMLInputElement | null = null): void {
     const crop = selectedCrop();
+    const valid = checkLimits(left);
+    // With a value we cannot use, the last figures stay but are greyed out.
+    result.classList.toggle('opacity-50', !valid);
+    if (!valid) {
+      quoteLink.href = quoteHref(config.askHref, crop, null);
+      return;
+    }
     const input: FieldInput = {
       areaHa: positive(area),
       yieldT: positive(yieldInput),
@@ -68,7 +108,10 @@ export async function initFieldCalc(root: HTMLElement): Promise<void> {
   }
 
   radios.forEach((radio) => radio.addEventListener('change', () => { applyCropDefaults(); calc(); }));
-  [area, yieldInput, priceInput, gainInput].forEach((input) => input.addEventListener('input', calc));
+  [area, yieldInput, priceInput, gainInput].forEach((input) => {
+    input.addEventListener('input', () => calc());
+    input.addEventListener('change', () => calc(input));
+  });
   form.addEventListener('submit', (event) => event.preventDefault());
 
   // Links from elsewhere may carry ?crop=…: whitelisted in src/lib/params.ts.
@@ -104,7 +147,8 @@ export async function initFieldCalc(root: HTMLElement): Promise<void> {
     area.value = String(round(hectares, 1));
     showMapArea(hectares);
     if (options.fit) map.fitBounds(field.getBounds(), { padding: FIT_PADDING });
-    calc();
+    // An area from the map is checked at once: the visitor did not type it.
+    calc(area);
   };
 
   const clearDraft = () => {
@@ -131,17 +175,25 @@ export async function initFieldCalc(root: HTMLElement): Promise<void> {
 
   const finish = () => {
     if (corners.length < MIN_CORNERS) return;
+    // A "bow tie" has no true area: start the corners again, still drawing.
+    if (crossesItself(corners)) {
+      clearDraft();
+      showMapArea(0);
+      setHint(config.hintCrossing, true);
+      buttons.finish.focus();
+      return;
+    }
     const points = corners.slice();
     stopDrawing();
     setField(points, { fit: false });
-    hint.textContent = config.hintDrawn;
+    setHint(config.hintDrawn);
     buttons.draw.focus();
   };
 
   const showExample = () => {
     stopDrawing();
     setField(exampleField, { fit: true, name: config.exampleFarm });
-    hint.textContent = config.hintIdle;
+    setHint(config.hintIdle);
   };
 
   map.on('click', (event: Leaflet.LeafletMouseEvent) => {
@@ -165,7 +217,7 @@ export async function initFieldCalc(root: HTMLElement): Promise<void> {
     removeField();
     clearDraft();
     setDrawing(true);
-    hint.textContent = config.hintDrawing;
+    setHint(config.hintDrawing);
     showMapArea(0);
     buttons.finish.focus();
   });
@@ -174,7 +226,7 @@ export async function initFieldCalc(root: HTMLElement): Promise<void> {
     stopDrawing();
     removeField();
     showMapArea(0);
-    hint.textContent = config.hintEmpty;
+    setHint(config.hintEmpty);
   });
   buttons.example.addEventListener('click', showExample);
 

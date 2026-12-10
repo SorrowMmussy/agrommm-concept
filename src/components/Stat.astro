@@ -2,6 +2,7 @@
 /**
  * One labelled figure in a result panel. With `out`, a calculator script
  * rewrites the value (see `setOut` in src/scripts/dom.ts).
+ * A figure too long for its column (the largest field the map page accepts) wraps instead of spilling out.
  */
 interface Props {
   label: string;
@@ -13,5 +14,5 @@ const { label, value, out, size = 'lg' } = Astro.props;
 ---
 <div>
   <dt class="text-sm text-(--muted)">{label}</dt>
-  <dd class:list={['mt-1 font-serif tabular-nums', size === 'lg' ? 'text-3xl' : 'text-2xl']} data-out={out}>{value}</dd>
+  <dd class:list={['mt-1 font-serif tabular-nums wrap-anywhere', size === 'lg' ? 'text-3xl' : 'text-2xl']} data-out={out}>{value}</dd>
 </div>

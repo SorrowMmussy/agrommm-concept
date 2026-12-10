@@ -9,7 +9,7 @@ import { formatters } from '../lib/format';
 import { harvestTexts, type HarvestConfig, type HarvestOut } from '../lib/harvest-view';
 import { cropFromParam } from '../lib/params';
 import { costPerHa } from '../lib/pricing';
-import { compareStrips, type HarvestInput } from '../lib/strip-trial';
+import { compareStrips, isPrice, type HarvestInput } from '../lib/strip-trial';
 import { latestPerCrop } from '../lib/trials';
 import { must, outputs, readConfig } from './dom';
 
@@ -18,6 +18,9 @@ const PRINT_CLASS = 'print-card';
 
 /** A number field's value, or null when it is empty or not a number. */
 const numberOrNull = (input: HTMLInputElement): number | null => (Number.isFinite(input.valueAsNumber) ? input.valueAsNumber : null);
+/** What a number field holds: null when it is empty, NaN when the text is not a number. */
+const typed = (input: HTMLInputElement): number | null =>
+  input.value === '' && !input.validity.badInput ? null : input.valueAsNumber;
 
 export function initHarvest(root: HTMLElement): void {
   const config = readConfig<HarvestConfig>(root, 'harvest');
@@ -31,6 +34,7 @@ export function initHarvest(root: HTMLElement): void {
   const treatedMoisture = must<HTMLInputElement>(root, '#hv-treated-moisture');
   const price = must<HTMLInputElement>(root, '#hv-price');
   const error = must<HTMLElement>(root, '#hv-yield-error');
+  const priceError = must<HTMLElement>(root, '#hv-price-error');
   const card = must<HTMLElement>(root, '[data-result]');
   const printButton = must<HTMLButtonElement>(root, '[data-print]');
   const write = outputs<HarvestOut | 'crop' | 'date'>(card);
@@ -41,6 +45,8 @@ export function initHarvest(root: HTMLElement): void {
   let ownYields = false;
   // The error text waits until the visitor leaves a yield field, then follows each keystroke until it is fixed.
   let errorShown = false;
+  // The same for the price.
+  let priceErrorShown = false;
 
   function applyCropDefaults(): void {
     const id = selectedCrop();
@@ -52,8 +58,14 @@ export function initHarvest(root: HTMLElement): void {
     }
   }
 
-  function update(leftField: boolean): void {
+  function update(leftField: boolean, leftPrice = false): void {
     const id = selectedCrop();
+    // An empty price counts as 0; a price above the limit cannot be used.
+    const priceOk = isPrice(typed(price));
+    priceErrorShown = !priceOk && (priceErrorShown || leftPrice);
+    priceError.hidden = !priceErrorShown;
+    if (priceErrorShown) price.setAttribute('aria-invalid', 'true');
+    else price.removeAttribute('aria-invalid');
     const input: HarvestInput = {
       controlT: control.valueAsNumber,
       treatedT: treated.valueAsNumber,
@@ -69,10 +81,11 @@ export function initHarvest(root: HTMLElement): void {
       if (errorShown) field.setAttribute('aria-invalid', 'true');
       else field.removeAttribute('aria-invalid');
     }
-    // Without two usable yields the last figures stay, greyed out.
-    card.classList.toggle('opacity-50', !result.valid);
-    printButton.disabled = !result.valid;
-    if (!result.valid) return;
+    // Without two usable yields and a usable price the last figures stay, greyed out.
+    const valid = result.valid && priceOk;
+    card.classList.toggle('opacity-50', !valid);
+    printButton.disabled = !valid;
+    if (!valid) return;
     card.dataset.sign = result.diffT > 0 ? 'gain' : result.diffT < 0 ? 'loss' : 'even';
     write({ ...harvestTexts(result, input, f, config), crop: t(lang).crops[id].name });
   }
@@ -89,6 +102,7 @@ export function initHarvest(root: HTMLElement): void {
     field.addEventListener('change', () => update(true));
   }
   for (const field of [controlMoisture, treatedMoisture, price]) field.addEventListener('input', () => update(false));
+  price.addEventListener('change', () => update(false, true));
   form.addEventListener('submit', (event) => event.preventDefault());
 
   printButton.addEventListener('click', () => {

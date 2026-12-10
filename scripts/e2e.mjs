@@ -1,6 +1,7 @@
 // Browser checks on the built site (dist/): no CSP violations or script errors on any page,
 // no sideways scroll on a phone, and every interactive feature still works.
 // Run: npm run build && npm run e2e      (needs Chromium: npx playwright install chromium)
+// While working on one feature: E2E_ONLY='map calc' npm run e2e   runs only the checks whose name matches.
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
@@ -63,7 +64,11 @@ async function axeProblems(page) {
   return violations.map((v) => `${v.id}: ${v.nodes[0].target.join(' ')} (${v.nodes.length})`);
 }
 
+/** Only the checks whose name matches E2E_ONLY (a regular expression), when it is set. */
+const only = process.env.E2E_ONLY ? new RegExp(process.env.E2E_ONLY, 'i') : null;
+
 async function check(name, run) {
+  if (only && !only.test(name)) return;
   try {
     await run();
     results.push({ name, ok: true });
@@ -515,6 +520,17 @@ try {
     await page.locator('#hv-control').fill('8');
     assert.equal(await page.locator('#hv-yield-error').isVisible(), false);
 
+    // A price above the limit: the same, with its own message.
+    await page.locator('#hv-price').fill('99999');
+    await page.locator('#hv-price').blur();
+    assert.match(await text(page, '#hv-price-error'), /nuo 0 iki 5\s000 €\/t/);
+    assert.equal(await page.locator('#hv-price').getAttribute('aria-invalid'), 'true');
+    assert.ok(await page.locator('[data-print]').isDisabled());
+    assert.equal(await out('cost'), 90, 'the figures of a refused price were shown');
+    await page.locator('#hv-price').fill('180');
+    assert.equal(await page.locator('#hv-price-error').isVisible(), false);
+    assert.equal(await page.locator('[data-print]').isDisabled(), false);
+
     await page.evaluate(() => {
       window.__printed = 0;
       window.print = () => { window.__printed += 1; };
@@ -648,10 +664,81 @@ try {
     assert.ok(drawnArea > 0 && drawnArea !== exampleArea, `drawn area is ${drawnArea}`);
     assert.equal(await page.locator('#fc-ha').inputValue(), String(drawnArea));
 
+    // Corners clicked out of order (a "bow tie"): no field, a message, and the corners start again.
+    await page.locator('[data-act="draw"]').click();
+    for (const [x, y] of [[0.3, 0.3], [0.7, 0.3], [0.3, 0.7], [0.7, 0.7]]) {
+      await page.mouse.click(box.x + box.width * x, box.y + box.height * y);
+    }
+    await page.locator('[data-act="finish"]').click();
+    assert.match(await text(page, '[data-hint]'), /^Kraštinės susikerta/);
+    assert.ok(await page.locator('[data-hint][data-error]').isVisible());
+    assert.equal(await page.locator('.leaflet-container path.field-shape').count(), 0);
+    assert.equal(await page.locator('.leaflet-container .field-corner').count(), 0);
+    assert.ok(await page.locator('[data-act="finish"]').isVisible(), 'drawing stopped');
+    assert.equal(await page.locator('#fc-ha').inputValue(), String(drawnArea), 'the area of the bow tie was used');
+    for (const [x, y] of [[0.3, 0.3], [0.7, 0.3], [0.7, 0.7], [0.3, 0.7]]) {
+      await page.mouse.click(box.x + box.width * x, box.y + box.height * y);
+    }
+    await page.locator('[data-act="finish"]').click();
+    await page.waitForSelector('.leaflet-container path.field-shape');
+    assert.equal(await page.locator('[data-hint][data-error]').count(), 0);
+    assert.ok(amount(await text(page, '[data-out="mapArea"]')) > drawnArea, 'the square is not larger than the triangle inside it');
+
     await page.locator('[data-act="clear"]').click();
     assert.equal(await page.locator('.leaflet-container path.field-shape').count(), 0);
     await page.locator('[data-act="example"]').click();
     assert.equal(amount(await text(page, '[data-out="mapArea"]')), exampleArea);
+    await done();
+  });
+
+  await check('map calculation: limits, and the largest field still fits a phone', async () => {
+    const { page, done } = await open('/en/map-calculation/', PHONE);
+    await page.waitForSelector('.leaflet-container path.field-shape');
+    const result = page.locator('[data-result]');
+    const greyed = () => result.evaluate((el) => el.classList.contains('opacity-50'));
+
+    // An area above 10 000 ha: the error waits until the field is left, the last figures stay greyed out.
+    await page.locator('#fc-ha').fill('10');
+    const surplus = await text(page, '[data-out="surplus"]');
+    await page.locator('#fc-ha').fill('20000');
+    assert.equal(await page.locator('#fc-ha-error').isVisible(), false, 'the error shows while still typing');
+    assert.ok(await greyed());
+    assert.equal(await text(page, '[data-out="surplus"]'), surplus, 'the figures of a refused area were shown');
+    await page.locator('#fc-ha').blur();
+    assert.equal(await text(page, '#fc-ha-error'), 'Enter an area from 0 to 10,000 ha.');
+    assert.equal(await page.locator('#fc-ha').getAttribute('aria-invalid'), 'true');
+    assert.doesNotMatch(await page.locator('[data-quote]').getAttribute('href'), /ha=/);
+    await page.locator('#fc-ha').fill('10');
+    assert.equal(await page.locator('#fc-ha-error').isVisible(), false);
+    assert.equal(await greyed(), false);
+
+    for (const [field, value, message] of [['#fc-yield', '151', /^Enter a yield from 0 to 150 t\/ha\.$/], ['#fc-price', '5001', /^Enter a price from 0 to 5,000 €\/t\.$/]]) {
+      const before = await page.locator(field).inputValue();
+      await page.locator(field).fill(value);
+      await page.locator(field).blur();
+      assert.match(await text(page, `${field}-error`), message);
+      assert.ok(await greyed());
+      await page.locator(field).fill(before);
+      assert.equal(await page.locator(`${field}-error`).isVisible(), false);
+    }
+
+    // Every limit at its highest, with the largest gain: each amount stays inside its card.
+    await page.locator('#fc-ha').fill('10000');
+    await page.locator('#fc-yield').fill('150');
+    await page.locator('#fc-price').fill('5000');
+    await page.locator('#fc-gain').fill(await page.locator('#fc-gain').getAttribute('max'));
+    assert.equal(await greyed(), false);
+    const overflowing = await page.evaluate(() =>
+      [...document.querySelectorAll('[data-result] [data-out]')]
+        .filter((el) => {
+          const card = el.closest('.rounded-2xl, .rounded-3xl');
+          const box = el.getBoundingClientRect();
+          const outer = card.getBoundingClientRect();
+          return el.scrollWidth > el.clientWidth + 1 || box.right > outer.right + 0.5 || box.left < outer.left - 0.5;
+        })
+        .map((el) => `${el.dataset.out}: ${el.textContent}`));
+    assert.deepEqual(overflowing, []);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'the page scrolls sideways');
     await done();
   });
 
@@ -718,5 +805,5 @@ for (const result of results) {
   if (!result.ok) console.log(`     ${String(result.error?.message ?? result.error).split('\n').join('\n     ')}`);
 }
 const failed = results.filter((result) => !result.ok).length;
-console.log(failed ? `\n${failed} of ${results.length} browser checks failed.` : `\nAll ${results.length} browser checks passed.`);
-process.exit(failed ? 1 : 0);
+console.log(failed ? `\n${failed} of ${results.length} browser checks failed.` : `\nAll ${results.length} browser checks passed${only ? ` (only those matching ${only})` : ''}.`);
+process.exit(failed || results.length === 0 ? 1 : 0);

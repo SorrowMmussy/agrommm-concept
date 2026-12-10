@@ -35,12 +35,19 @@ export interface HarvestResult {
 export const YIELD_LIMITS = { min: 0.1, max: 150 } as const;
 /** Moisture the comparison accepts, per cent of the harvested weight. */
 export const MOISTURE_LIMITS = { min: 1, max: 95 } as const;
+/**
+ * Selling prices the calculators accept, EUR per tonne: above any field crop, low enough that
+ * the largest field at the highest yield still fits the result cards on a phone.
+ */
+export const PRICE_LIMITS = { min: 0, max: 5_000 } as const;
 
-const within = (value: number, limits: { min: number; max: number }): boolean =>
+export const within = (value: number, limits: { min: number; max: number }): boolean =>
   Number.isFinite(value) && value >= limits.min && value <= limits.max;
 
 export const isYield = (value: number): boolean => within(value, YIELD_LIMITS);
 export const isMoisture = (value: number | null): value is number => value !== null && within(value, MOISTURE_LIMITS);
+/** A price the visitor may leave empty (it then counts as 0). */
+export const isPrice = (value: number | null): boolean => value === null || within(value, PRICE_LIMITS);
 
 /**
  * What a harvest weighed at one moisture would weigh at another: the dry

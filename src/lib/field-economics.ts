@@ -1,5 +1,20 @@
 /** Map calculation maths: one field's budget with and without the supplement. */
-import { costPerHa, type ProductPricing } from './pricing';
+import { AREA_LIMITS, costPerHa, type ProductPricing } from './pricing';
+import { PRICE_LIMITS, within, YIELD_LIMITS } from './strip-trial';
+
+/**
+ * What the map calculation accepts: up to the calculator's largest area, the harvest
+ * comparison's highest yield and price. A field drawn on the map can be smaller than 1 ha.
+ */
+export const FIELD_LIMITS = {
+  areaHa: { min: 0, max: AREA_LIMITS.max },
+  yieldT: { min: 0, max: YIELD_LIMITS.max },
+  priceT: PRICE_LIMITS,
+} as const;
+export type FieldLimit = keyof typeof FIELD_LIMITS;
+
+/** True when a typed value can be used: nothing typed (`null`, counts as 0) or a number within the limits. */
+export const isFieldValue = (key: FieldLimit, value: number | null): boolean => value === null || within(value, FIELD_LIMITS[key]);
 
 export const costKeys = ['seed', 'fertiliser', 'protection', 'machinery', 'other'] as const;
 export type CostKey = (typeof costKeys)[number];

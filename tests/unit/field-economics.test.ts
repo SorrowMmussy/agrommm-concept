@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { cropIds } from '../../src/data/crops';
 import { fieldEconomics, pricing, yieldGain } from '../../src/data/example-data';
-import { barShare, costKeys, fieldBudget, usualCostPerHa, type FieldInput } from '../../src/lib/field-economics';
+import { barShare, costKeys, fieldBudget, FIELD_LIMITS, isFieldValue, usualCostPerHa, type FieldInput } from '../../src/lib/field-economics';
 import { budgetBars, budgetTexts } from '../../src/lib/field-view';
 import { formatters } from '../../src/lib/format';
 
@@ -122,5 +122,41 @@ describe('the example farm budgets', () => {
   it('keep the default gain inside the slider range', () => {
     expect(yieldGain.default).toBeGreaterThanOrEqual(yieldGain.min);
     expect(yieldGain.default).toBeLessThanOrEqual(yieldGain.max);
+  });
+});
+
+describe('limits of the map calculation', () => {
+  it('accept an empty field (it counts as 0) and values within the limits', () => {
+    expect(isFieldValue('areaHa', null)).toBe(true);
+    expect(isFieldValue('areaHa', 0)).toBe(true);
+    expect(isFieldValue('areaHa', 0.4)).toBe(true);
+    expect(isFieldValue('areaHa', 10_000)).toBe(true);
+    expect(isFieldValue('yieldT', 150)).toBe(true);
+    expect(isFieldValue('priceT', 5_000)).toBe(true);
+  });
+  it('refuse values above the limits, below zero or not numbers', () => {
+    expect(isFieldValue('areaHa', 10_000.1)).toBe(false);
+    expect(isFieldValue('areaHa', 1e306)).toBe(false);
+    expect(isFieldValue('areaHa', -1)).toBe(false);
+    expect(isFieldValue('yieldT', 151)).toBe(false);
+    expect(isFieldValue('priceT', 5_001)).toBe(false);
+    expect(isFieldValue('priceT', Number.NaN)).toBe(false);
+    expect(isFieldValue('priceT', Number.POSITIVE_INFINITY)).toBe(false);
+  });
+  it('keep every example value inside the limits', () => {
+    for (const crop of cropIds) {
+      expect(isFieldValue('yieldT', fieldEconomics[crop].yieldT), crop).toBe(true);
+      expect(isFieldValue('priceT', fieldEconomics[crop].priceT), crop).toBe(true);
+    }
+  });
+  it('keep the largest amounts short enough for the result cards (at most 10 digits)', () => {
+    for (const crop of cropIds) {
+      const b = fieldBudget({
+        areaHa: FIELD_LIMITS.areaHa.max, yieldT: FIELD_LIMITS.yieldT.max, priceT: FIELD_LIMITS.priceT.max,
+        gainPct: yieldGain.max, costs: fieldEconomics[crop].costs, pricing: pricing[crop],
+      });
+      const texts = budgetTexts(b, { areaHa: FIELD_LIMITS.areaHa.max, yieldT: 150, priceT: 5_000, gainPct: yieldGain.max, costs: fieldEconomics[crop].costs, pricing: pricing[crop] }, formatters('lt'), { unitHa: 'ha', unitT: 't' });
+      for (const [key, text] of Object.entries(texts)) expect(text.replace(/\D/g, '').length, `${crop} ${key}: ${text}`).toBeLessThanOrEqual(10);
+    }
   });
 });
