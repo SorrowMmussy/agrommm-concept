@@ -1,0 +1,21 @@
+---
+/**
+ * A horizontal bar: one amount shown as a share of the largest one.
+ * It is an SVG so the build can draw the first width without an inline style
+ * (the Content-Security-Policy forbids those). The page script then updates the
+ * bar it finds by `[data-bar]`.
+ */
+interface Props {
+  /** Key the page script finds the bar by. */
+  name: string;
+  /** Filled share, 0 to 100. */
+  share: number;
+  /** Tailwind fill class of the filled part, for example "fill-field-600". */
+  fill: string;
+}
+const { name, share, fill } = Astro.props;
+---
+<svg class="mt-1.5 block h-2.5 w-full" aria-hidden="true" focusable="false">
+  <rect class="fill-paper" width="100%" height="100%" rx="5" />
+  <rect class={fill} data-bar={name} width={`${share}%`} height="100%" rx="5" />
+</svg>

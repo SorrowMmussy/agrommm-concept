@@ -41,7 +41,7 @@ export async function initFieldCalc(root: HTMLElement): Promise<void> {
   const button = (action: string) => must<HTMLButtonElement>(root, `[data-act="${action}"]`);
   const buttons = { draw: button('draw'), finish: button('finish'), clear: button('clear'), example: button('example') };
   const radios = Array.from(root.querySelectorAll<HTMLInputElement>('input[name="crop"]'));
-  const bars = Array.from(root.querySelectorAll<HTMLElement>('[data-bar]'));
+  const bars = Array.from(root.querySelectorAll<SVGRectElement>('[data-bar]'));
 
   const selectedCrop = (): CropId => cropFromParam(checkedValue(radios)) ?? cropIds[0];
   const showMapArea = (hectares: number) => write({ mapArea: f.unit(hectares, config.unitHa) });
@@ -67,7 +67,7 @@ export async function initFieldCalc(root: HTMLElement): Promise<void> {
     const budget = fieldBudget(input);
     write(budgetTexts(budget, input, f, config));
     const shares: Record<string, number> = budgetBars(budget);
-    bars.forEach((bar) => (bar.style.width = `${shares[bar.dataset.bar ?? ''] ?? 0}%`));
+    bars.forEach((bar) => bar.setAttribute('width', `${shares[bar.dataset.bar ?? ''] ?? 0}%`));
     quoteLink.href = quoteHref(config.askHref, crop, input.areaHa);
   }
 

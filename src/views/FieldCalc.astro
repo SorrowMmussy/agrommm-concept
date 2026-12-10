@@ -3,6 +3,7 @@
 import leafletCss from 'leaflet/dist/leaflet.css?url';
 import CropRadioGroup from '../components/CropRadioGroup.astro';
 import ExampleTag from '../components/ExampleTag.astro';
+import MeterBar from '../components/MeterBar.astro';
 import PageHero from '../components/PageHero.astro';
 import Stat from '../components/Stat.astro';
 import Layout from '../layouts/Layout.astro';
@@ -59,7 +60,6 @@ const scenarios = [
   { title: m.with, cost: 'withCost', revenue: 'withRevenue', profit: 'withProfit', box: 'border-field-600 bg-field-100' },
 ] as const satisfies readonly { title: string; cost: FieldBar; revenue: FieldBar; profit: FieldOut; box: string }[];
 /** Bars start at 0 width; the script sets the real width. Without JavaScript the figures beside them still show. */
-const barTrack = 'mt-1.5 h-2.5 overflow-hidden rounded-full bg-paper';
 const num = 'px-4 py-2.5 text-right tabular-nums';
 ---
 <Layout lang={lang} route={{ page: 'field' }} title={m.title} description={m.lead}>
@@ -139,11 +139,11 @@ const num = 'px-4 py-2.5 text-right tabular-nums';
                 <div class="mt-5 grid gap-4">
                   <div>
                     <div class="flex justify-between gap-3"><span class="text-sm text-soil-700">{m.costLabel}</span><span class="font-semibold tabular-nums" data-out={s.cost}>{text[s.cost]}</span></div>
-                    <div class={barTrack}><div class="h-full w-0 rounded-full bg-soil-400" data-bar={s.cost} data-width={round(bars[s.cost])}></div></div>
+                    <MeterBar name={s.cost} share={bars[s.cost]} fill="fill-soil-400" />
                   </div>
                   <div>
                     <div class="flex justify-between gap-3"><span class="text-sm text-soil-700">{m.revenueLabel}</span><span class="font-semibold tabular-nums" data-out={s.revenue}>{text[s.revenue]}</span></div>
-                    <div class={barTrack}><div class="h-full w-0 rounded-full bg-field-600" data-bar={s.revenue} data-width={round(bars[s.revenue])}></div></div>
+                    <MeterBar name={s.revenue} share={bars[s.revenue]} fill="fill-field-600" />
                   </div>
                   <div class="border-t border-line-strong pt-4">
                     <span class="block text-sm text-soil-700">{m.profitLabel}</span>
