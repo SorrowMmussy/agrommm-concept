@@ -1,0 +1,40 @@
+# Roadmap for the Agro MMM concept site. Push: ~/nas-admin/jobs/roadmap sync roadmap.yaml
+project: agrommm
+name: Agro MMM demo site
+description: "Concept website for a friend's soil-supplement company, live at https://agrommmdemo.denaskinderis.lt (GitHub Pages, public repo)."
+next: "Fable lane agrommm-rework (review, security, clean code, docs), then agrommm-features (1 ha trial, time-to-apply, trial map)"
+milestones:
+  - code: A
+    name: Demo live
+    exit: "Site live on agrommmdemo.denaskinderis.lt with https"
+    parts:
+      - key: a-site
+        name: "Astro site, LT/EN, 7 pages + 6 crop pages"
+        status: done
+        proof: "astro build: 27 pages, Lighthouse perf 94-100 a11y 100 (2026-12-10)"
+      - key: a-deploy
+        name: "GitHub Pages + subdomain + https"
+        status: done
+        proof: "https://agrommmdemo.denaskinderis.lt 200, http 301 to https, cert approved (2026-12-10)"
+      - key: a-map
+        name: "Map calculation page"
+        status: done
+        proof: "/zemelapyje/ 200 live; draw test 55.1 ha potato +24,795 EUR at 10%; Lighthouse a11y 100"
+  - code: B
+    name: Stronger site
+    exit: "Reviewed, secured (CSP, param whitelisting, pinned actions), tested gate, full README"
+    parts:
+      - key: b-rework
+        name: "Fable review + rework + docs"
+        lane: agrommm-rework
+        status: in_progress
+  - code: C
+    name: Farmer tools
+    exit: "Try-it-on-1-ha page, time-to-apply widget, trial map live"
+    needs: [B]
+    parts:
+      - key: c-features
+        name: "Three features (Fable)"
+        lane: agrommm-features
+      - key: c-doses
+        name: "Real doses per crop from Agro MMM"
