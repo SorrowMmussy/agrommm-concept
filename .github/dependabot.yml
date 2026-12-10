@@ -1,4 +1,8 @@
 # Weekly update pull requests for npm packages and for the pinned GitHub Actions.
+# Security fixes skip the schedule and the cooldown: they open as soon as an advisory is out.
+# Cooldown: a new release must be a few days old before we take it, so a hijacked or
+# broken release is usually pulled from npm before it reaches us.
+# Patch/minor PRs merge themselves once CI is green (dependabot-automerge.yml); majors wait for a person.
 version: 2
 updates:
   - package-ecosystem: npm
@@ -6,6 +10,13 @@ updates:
     schedule:
       interval: weekly
       day: monday
+      time: '05:00'
+      timezone: Europe/Vilnius
+    cooldown:
+      default-days: 3
+      semver-minor-days: 3
+      semver-patch-days: 3
+      semver-major-days: 14
     open-pull-requests-limit: 5
     groups:
       # Patch and minor updates arrive as one pull request; majors come one by one.
@@ -21,6 +32,10 @@ updates:
     schedule:
       interval: weekly
       day: monday
+      time: '05:00'
+      timezone: Europe/Vilnius
+    cooldown:
+      default-days: 7
     groups:
       actions:
         patterns: ['*']

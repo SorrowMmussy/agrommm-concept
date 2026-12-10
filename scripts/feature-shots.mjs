@@ -35,7 +35,7 @@ try {
     const open = async (path, week = SPRING_WEEK, respond) => {
       const context = await browser.newContext({ ...viewport, viewport, reducedMotion: 'reduce', locale: 'lt-LT' });
       await mockForecast(context, { week, respond });
-      if (process.env.OFFLINE) await context.route((url) => url.hostname.endsWith('openstreetmap.org'), (route) => route.abort());
+      if (process.env.OFFLINE) await context.route((url) => url.hostname === 'openstreetmap.org' || url.hostname.endsWith('.openstreetmap.org'), (route) => route.abort());
       const page = await context.newPage();
       await page.goto(origin + path, { waitUntil: 'networkidle' });
       return page;

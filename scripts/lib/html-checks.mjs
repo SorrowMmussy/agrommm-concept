@@ -16,7 +16,8 @@ export const hasBannedName = (text) => text.toLowerCase().includes(BANNED_NAME.t
 
 /** @param {string} value */
 const decode = (value) =>
-  value.replace(/&amp;/g, '&').replace(/&quot;|&#34;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+  // &amp; last, so "&amp;lt;" stays "&lt;" (no double unescaping).
+  value.replace(/&quot;|&#34;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 
 /**
  * Attributes of one opening tag, as a plain object. Attributes without a value are `true`.
@@ -116,7 +117,12 @@ export function pageProblems(html, context) {
     if (html.indexOf('http-equiv="content-security-policy"') > html.search(/<script\b/i)) problems.push('a <script> comes before the CSP <meta>');
   }
 
-  const body = html.replace(/<script\b[\s\S]*?<\/script>/gi, '');
+  // Repeat until nothing changes, so a script tag hidden inside another one cannot survive.
+  let body = html;
+  for (let prev = ''; prev !== body; ) {
+    prev = body;
+    body = body.replace(/<script\b[\s\S]*?<\/script[^>]*>/gi, '');
+  }
   if (/<[a-z][^>]*\sstyle="/i.test(body)) problems.push('an element has an inline style attribute (the CSP would block it)');
   if (/<[a-z][^>]*\son[a-z]+="/i.test(body)) problems.push('an element has an inline event handler (the CSP would block it)');
 
