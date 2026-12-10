@@ -7,8 +7,7 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview --host 0.0.0.0 --port 4321",
-    "downloads": "node scripts/make-downloads.mjs",
-    "deploy": "astro build && wrangler pages deploy dist --project-name agrommmdemo --branch main"
+    "downloads": "node scripts/make-downloads.mjs"
   },
   "dependencies": {
     "@fontsource-variable/fraunces": "^5.3.1",
@@ -19,7 +18,6 @@
     "tailwindcss": "^4.3.5"
   },
   "devDependencies": {
-    "playwright": "^1.65.2",
-    "wrangler": "^4.172.1"
+    "playwright": "^1.65.2"
   }
 }
