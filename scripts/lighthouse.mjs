@@ -20,7 +20,10 @@ const paths = await loadSrc(async (load) => {
   const { defaultLang } = await load('/src/i18n/config.ts');
   const { cropHref, href } = await load('/src/i18n/routes.ts');
   const { cropIds } = await load('/src/data/crops.ts');
-  return [href('home', defaultLang), cropHref(cropIds[1], defaultLang), href('calculator', defaultLang), href('field', defaultLang)];
+  return [
+    href('home', defaultLang), cropHref(cropIds[1], defaultLang), href('calculator', defaultLang), href('field', defaultLang),
+    href('results', defaultLang), href('trial', defaultLang), href('timing', defaultLang),
+  ];
 });
 
 const { origin, close } = await serveDist();
