@@ -97,3 +97,8 @@
 }
 
 .banner-dismissed #preview-banner { display: none; }
+
+/* Map calculation */
+.leaflet-tooltip.fc-label { background: var(--color-paper); border: 0; border-radius: 999px; padding: .3rem .7rem; font: 600 .8125rem var(--font-sans); color: var(--color-soil-950); box-shadow: none; }
+.leaflet-tooltip.fc-label::before { display: none; }
+.leaflet-container { font-family: var(--font-sans); }

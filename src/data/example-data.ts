@@ -8,15 +8,42 @@ import type { CropId } from './crops';
 
 export const currency = 'EUR';
 
-/** Calculator + crop pages. Dose in kg per hectare, price per kg excl. VAT. */
+/** Real list price from Agro MMM (EUR per kg, excl. VAT). */
+export const PRICE_PER_KG = 450;
+
+/** Calculator + crop pages. Dose in kg per hectare (EXAMPLE: real doses to be confirmed). */
 export const pricing: Record<CropId, { doseKgPerHa: number; pricePerKg: number; packKg: number }> = {
-  'grand-mix': { doseKgPerHa: 1.0, pricePerKg: 38, packKg: 1 },
-  potato: { doseKgPerHa: 1.5, pricePerKg: 42, packKg: 1 },
-  maize: { doseKgPerHa: 1.0, pricePerKg: 40, packKg: 1 },
-  rapeseed: { doseKgPerHa: 0.8, pricePerKg: 44, packKg: 1 },
-  'beans-peas': { doseKgPerHa: 0.8, pricePerKg: 40, packKg: 1 },
-  hemp: { doseKgPerHa: 1.0, pricePerKg: 45, packKg: 1 },
+  'grand-mix': { doseKgPerHa: 0.1, pricePerKg: PRICE_PER_KG, packKg: 1 },
+  potato: { doseKgPerHa: 0.2, pricePerKg: PRICE_PER_KG, packKg: 1 },
+  maize: { doseKgPerHa: 0.1, pricePerKg: PRICE_PER_KG, packKg: 1 },
+  rapeseed: { doseKgPerHa: 0.1, pricePerKg: PRICE_PER_KG, packKg: 1 },
+  'beans-peas': { doseKgPerHa: 0.1, pricePerKg: PRICE_PER_KG, packKg: 1 },
+  hemp: { doseKgPerHa: 0.1, pricePerKg: PRICE_PER_KG, packKg: 1 },
 };
+
+/**
+ * Map calculation page: a typical Lithuanian farm budget per hectare (EXAMPLE).
+ * yield in t/ha, price in EUR per tonne, costs in EUR per ha.
+ */
+export const fieldEconomics: Record<CropId, {
+  yieldT: number; priceT: number;
+  costs: { seed: number; fertiliser: number; protection: number; machinery: number; other: number };
+}> = {
+  'grand-mix': { yieldT: 6.5, priceT: 200, costs: { seed: 110, fertiliser: 330, protection: 170, machinery: 260, other: 80 } },
+  potato: { yieldT: 30, priceT: 180, costs: { seed: 1500, fertiliser: 450, protection: 600, machinery: 700, other: 250 } },
+  maize: { yieldT: 9, priceT: 190, costs: { seed: 250, fertiliser: 380, protection: 120, machinery: 350, other: 200 } },
+  rapeseed: { yieldT: 3.8, priceT: 450, costs: { seed: 120, fertiliser: 400, protection: 220, machinery: 260, other: 60 } },
+  'beans-peas': { yieldT: 4, priceT: 260, costs: { seed: 180, fertiliser: 120, protection: 160, machinery: 240, other: 50 } },
+  hemp: { yieldT: 1.2, priceT: 1100, costs: { seed: 220, fertiliser: 200, protection: 0, machinery: 300, other: 100 } },
+};
+
+/** Yield gain range the company reports (per cent). */
+export const yieldGain = { min: 10, max: 30, default: 20 };
+
+/** Example field outline [lat, lng] (a made-up farm, Joniškis district). */
+export const exampleField: [number, number][] = [
+  [56.21792, 23.53576], [56.21814, 23.53696], [56.21324, 23.54477], [56.21265, 23.54177], [56.21253, 23.53653],
+];
 
 /** Volume discount tiers for the calculator (hectares from, % off). */
 export const volumeDiscounts = [

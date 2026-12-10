@@ -19,7 +19,7 @@ npm run downloads  # rebuilds the placeholder PDFs in public/downloads/ (needs P
 | What | File |
 |---|---|
 | All words (LT + EN) | `src/i18n/ui.ts` |
-| All invented numbers: prices, doses, results, trials, testimonials, event dates | `src/data/example-data.ts` |
+| All invented numbers: doses, results, trials, testimonials, event dates, farm budgets for the map page | `src/data/example-data.ts` (price 450 €/kg is real: `PRICE_PER_KG`) |
 | Crop colours and URL slugs | `src/data/crops.ts` |
 | Brand colours and fonts | `src/styles/global.css` (`@theme`) |
 | URLs per language | `src/i18n/routes.ts` |
@@ -27,9 +27,13 @@ npm run downloads  # rebuilds the placeholder PDFs in public/downloads/ (needs P
 
 Everything from `example-data.ts` is marked **Pavyzdys / Example data** on the page. Swap in real figures there.
 
+## Map calculation page
+
+`/zemelapyje/` (`/en/map-calculation/`): draw a field on satellite imagery (Leaflet + Esri World Imagery, no key), pick a crop, set the 10–30 % yield gain, and see costs, revenue and the surplus with and without the supplement. For production, switch the imagery to a licensed provider (Google Maps / Mapbox key).
+
 ## Still placeholder
 
-- Prices, doses, application water volumes, trial results, testimonials, event dates.
+- Doses (the 450 €/kg price is real), application water volumes, trial results, testimonials, event dates.
 - The registration certificate (preview + PDF): replace `public/downloads/agrommm-certificate-placeholder.pdf` with the real scan.
 - The map on the Contact page.
 - Forms only show a success message; nothing is sent.
