@@ -11,6 +11,10 @@ updates:
       # Patch and minor updates arrive as one pull request; majors come one by one.
       minor-and-patch:
         update-types: [minor, patch]
+    ignore:
+      # TypeScript 7 breaks `astro check` (2026-12-10). Revisit when @astrojs/check supports it.
+      - dependency-name: typescript
+        update-types: [version-update:semver-major]
 
   - package-ecosystem: github-actions
     directory: /

@@ -2,7 +2,7 @@
 project: agrommm
 name: Agro MMM demo site
 description: "Concept website for a friend's soil-supplement company, live at https://agrommmdemo.denaskinderis.lt (GitHub Pages, public repo)."
-next: "Fable lane agrommm-rework (review, security, clean code, docs), then agrommm-features (1 ha trial, time-to-apply, trial map)"
+next: "Fable lane agrommm-features running (1 ha trial, time-to-apply, trial map); land + push when it passes"
 milestones:
   - code: A
     name: Demo live
@@ -27,7 +27,8 @@ milestones:
       - key: b-rework
         name: "Fable review + rework + docs"
         lane: agrommm-rework
-        status: in_progress
+        status: done
+        proof: "gate green (typecheck, vitest, build, dist scan); live 17:47 with CSP; 6 live pages 200, no console errors"
   - code: C
     name: Farmer tools
     exit: "Try-it-on-1-ha page, time-to-apply widget, trial map live"
@@ -36,5 +37,6 @@ milestones:
       - key: c-features
         name: "Three features (Fable)"
         lane: agrommm-features
+        status: in_progress
       - key: c-doses
         name: "Real doses per crop from Agro MMM"
