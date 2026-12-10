@@ -1,0 +1,149 @@
+---
+import Layout from '../layouts/Layout.astro';
+import CropIcon from '../components/CropIcon.astro';
+import ExampleTag from '../components/ExampleTag.astro';
+import BarChart from '../components/BarChart.astro';
+import SoilDivider from '../components/SoilDivider.astro';
+import { t, type Lang } from '../i18n/ui';
+import { href, cropHref, other } from '../i18n/routes';
+import { crops, cropStyle, type CropId } from '../data/crops';
+import { pricing, cropYields } from '../data/example-data';
+
+interface Props { lang: Lang; id: CropId }
+const { lang, id } = Astro.props;
+const c = t(lang);
+const cc = c.crops[id];
+const crop = crops.find((x) => x.id === id)!;
+const p = pricing[id];
+const y = cropYields[id];
+const nf = (v: number, d = 0) => v.toLocaleString(lang === 'lt' ? 'lt-LT' : 'en-GB', { minimumFractionDigits: d, maximumFractionDigits: d });
+const costPerHa = p.doseKgPerHa * p.pricePerKg;
+---
+<Layout lang={lang} title={cc.name} description={cc.lead} altHref={cropHref(id, other(lang))} current="crops">
+  <div style={cropStyle(crop)}>
+    <section class="bg-(--crop-tint)">
+      <div class="wrap pt-10 pb-14 md:pt-14 md:pb-20">
+        <nav aria-label="Breadcrumb" class="text-sm">
+          <ol class="flex flex-wrap gap-2 text-soil-700">
+            <li><a href={href('home', lang)} class="underline-offset-4 hover:underline">{c.nav.home}</a><span aria-hidden="true" class="ml-2">/</span></li>
+            <li><a href={`${href('home', lang)}#crops`} class="underline-offset-4 hover:underline">{c.crop.breadcrumb}</a><span aria-hidden="true" class="ml-2">/</span></li>
+            <li aria-current="page" class="font-semibold text-soil-900">{cc.name}</li>
+          </ol>
+        </nav>
+        <div class="mt-8 grid gap-10 md:grid-cols-[1.5fr_1fr] md:items-end">
+          <div>
+            <span class="inline-flex size-16 items-center justify-center rounded-2xl bg-paper text-(--crop-ink)"><CropIcon id={id} size={38} /></span>
+            <h1 class="mt-6 text-5xl font-semibold md:text-6xl">{cc.name}</h1>
+            <p class="mt-5 max-w-2xl text-lg text-soil-800 md:text-xl">{cc.lead}</p>
+            <p class="mt-4 max-w-2xl text-sm text-soil-700">{c.crop.inside}</p>
+          </div>
+          <dl class="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line">
+            <div class="flex flex-col bg-paper p-5">
+              <dt class="order-2 text-sm text-soil-700">{c.crop.doseLabel}</dt>
+              <dd class="order-1 font-serif text-3xl font-semibold tabular-nums">{nf(p.doseKgPerHa, 1)} <span class="text-lg">{c.common.kgPerHa}</span></dd>
+            </div>
+            <div class="flex flex-col bg-paper p-5">
+              <dt class="order-2 text-sm text-soil-700">{c.crop.costLabel}, {c.common.exVat}</dt>
+              <dd class="order-1 font-serif text-3xl font-semibold tabular-nums">{nf(costPerHa)} <span class="text-lg">{c.common.eurPerHa}</span></dd>
+            </div>
+            <div class="col-span-2 flex items-center justify-between gap-3 bg-paper px-5 py-3">
+              <span class="text-sm text-soil-700">{c.crop.packLabel}: {p.packKg} kg</span>
+              <ExampleTag lang={lang} />
+            </div>
+          </dl>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="does-title" class="py-16 md:py-24">
+      <div class="wrap grid gap-12 md:grid-cols-2">
+        <div>
+          <h2 id="does-title" class="text-3xl md:text-4xl">{c.crop.whatItDoes}</h2>
+          <ul class="mt-8 grid gap-5">
+            {cc.does.map((d) => (
+              <li class="flex gap-4">
+                <span class="mt-2 h-2.5 w-2.5 shrink-0 rounded-full bg-(--crop)" aria-hidden="true"></span>
+                <span class="text-lg">{d}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div class="rounded-2xl border border-line bg-paper-2 p-7 md:p-9">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h2 class="text-3xl md:text-4xl">{c.crop.howToApply}</h2>
+            <ExampleTag lang={lang} />
+          </div>
+          <h3 class="mt-7 font-sans text-sm font-semibold text-soil-700">{c.crop.when}</h3>
+          <p class="mt-1 text-lg">{cc.when}</p>
+          <h3 class="mt-6 font-sans text-sm font-semibold text-soil-700">{c.crop.method}</h3>
+          <ol class="mt-3 grid gap-4">
+            {cc.steps.map((s, i) => (
+              <li class="flex gap-4">
+                <span class="inline-flex size-8 shrink-0 items-center justify-center rounded-full border-2 border-(--crop) font-semibold text-(--crop-ink)">{i + 1}</span>
+                <span class="pt-0.5">{s}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <section aria-label={c.crop.chartTitle} class="pb-16 md:pb-24">
+      <div class="wrap">
+        <BarChart lang={lang} headingLevel="h2" title={c.crop.chartTitle} caption={c.crop.chartCaption}
+          labels={y.map((r) => r.season)} unit={` ${c.common.tPerHa}`}
+          series={[
+            { label: c.common.control, data: y.map((r) => r.control), color: '#b9a68a' },
+            { label: c.common.treated, data: y.map((r) => r.treated), color: crop.accent },
+          ]} />
+      </div>
+    </section>
+
+    <SoilDivider to="paper-2" />
+
+    <section aria-labelledby="faq-title" class="bg-paper-2 py-16 md:py-24">
+      <div class="wrap grid gap-10 md:grid-cols-[1fr_1.6fr]">
+        <h2 id="faq-title" class="text-3xl md:text-4xl">{c.crop.faqTitle}</h2>
+        <div class="divide-y divide-line border-y border-line">
+          {cc.faq.map((f) => (
+            <details class="group py-5">
+              <summary class="flex cursor-pointer list-none items-center justify-between gap-4 text-lg font-semibold [&::-webkit-details-marker]:hidden">
+                {f.q}
+                <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" class="shrink-0 transition-transform duration-200 group-open:rotate-45"><path d="M8 3v10M3 8h10" /></svg>
+              </summary>
+              <p class="mt-3 max-w-2xl text-soil-800">{f.a}</p>
+            </details>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="crop-cta" class="py-16 md:py-24">
+      <div class="wrap grid gap-8 rounded-3xl bg-soil-900 p-8 text-paper md:grid-cols-[1.4fr_1fr] md:items-center md:p-12">
+        <div>
+          <h2 id="crop-cta" class="text-3xl md:text-4xl">{c.crop.ctaTitle}</h2>
+          <p class="mt-3 text-soil-200">{c.crop.ctaText}</p>
+        </div>
+        <div class="flex flex-wrap gap-3 md:justify-end">
+          <a href={`${href('calculator', lang)}?crop=${id}`} class="btn btn-accent">{c.crop.ctaCalc}</a>
+          <a href={`${href('contact', lang)}?crop=${id}#ask`} class="btn btn-ghost text-paper">{c.common.askAgronomist}</a>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="other-title" class="pb-20">
+      <div class="wrap">
+        <h2 id="other-title" class="text-2xl">{c.crop.other}</h2>
+        <ul class="mt-5 flex flex-wrap gap-3">
+          {crops.filter((x) => x.id !== id).map((x) => (
+            <li style={cropStyle(x)}>
+              <a href={cropHref(x.id, lang)} class="inline-flex items-center gap-2 rounded-full border-2 border-line px-4 py-2 font-medium transition-colors duration-200 hover:border-(--crop) hover:bg-(--crop-tint)">
+                <span class="text-(--crop-ink)"><CropIcon id={x.id} size={20} /></span>{c.crops[x.id].name}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  </div>
+</Layout>

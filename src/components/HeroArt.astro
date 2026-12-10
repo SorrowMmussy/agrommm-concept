@@ -1,0 +1,90 @@
+---
+/** Hand-built SVG: a field at sunrise above a soil cross-section with roots. */
+interface Props { alt: string; class?: string }
+const { alt, class: cls = '' } = Astro.props;
+
+// Wheat stalks along the ground line, deterministic so builds are stable.
+const stalks = Array.from({ length: 46 }, (_, i) => {
+  const x = 20 + i * 31 + ((i * 37) % 13);
+  const h = 70 + ((i * 53) % 38);
+  const lean = ((i * 29) % 9) - 4;
+  return { x, h, lean };
+});
+// Roots under every third stalk.
+const roots = stalks.filter((_, i) => i % 3 === 1).map((s, i) => ({ x: s.x, depth: 120 + ((i * 41) % 90), spread: 18 + ((i * 17) % 22) }));
+const pebbles = Array.from({ length: 34 }, (_, i) => ({
+  x: (i * 157) % 1440,
+  y: 760 + ((i * 71) % 130),
+  r: 2 + ((i * 13) % 5),
+}));
+---
+<svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" role="img" aria-label={alt} class={cls}>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f8f4ec" />
+      <stop offset=".7" stop-color="#f6ebcc" />
+      <stop offset="1" stop-color="#eedaa6" />
+    </linearGradient>
+    <linearGradient id="soil" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3d2b1f" />
+      <stop offset="1" stop-color="#22170f" />
+    </linearGradient>
+  </defs>
+
+  <rect width="1440" height="660" fill="url(#sky)" />
+  <circle cx="1120" cy="470" r="96" fill="#eedaa6" />
+  <circle cx="1120" cy="470" r="64" fill="#e6c574" />
+
+  <!-- far hills -->
+  <path d="M0 520c140-34 260-40 380-22s210 10 330-14 260-30 380-8 220 22 350 6v100H0z" fill="#a9b98d" />
+  <path d="M0 556c180-20 330-14 470 0s300 10 470-8 330-18 500 0v80H0z" fill="#7f9a5c" />
+
+  <!-- ripe field with converging rows -->
+  <path d="M0 580c240-10 480-12 720-10s480 6 720 12v80H0z" fill="#d9ae4f" />
+  <g stroke="#c8962e" stroke-width="2" opacity=".8">
+    {Array.from({ length: 19 }, (_, i) => {
+      const xb = -260 + i * 110;
+      return <path d={`M${720 + (xb - 720) * 0.12} 582L${xb} 662`} />;
+    })}
+  </g>
+
+  <!-- stalks -->
+  <g stroke="#9a6f14" stroke-width="2.2" stroke-linecap="round" fill="#c8962e">
+    {stalks.map((s) => (
+      <g>
+        <path d={`M${s.x} 662q${s.lean} ${-s.h / 2} ${s.lean * 2} ${-s.h}`} fill="none" />
+        <ellipse cx={s.x + s.lean * 2} cy={662 - s.h - 9} rx="4.2" ry="12" transform={`rotate(${s.lean * 3} ${s.x + s.lean * 2} ${662 - s.h - 9})`} stroke="none" />
+      </g>
+    ))}
+  </g>
+
+  <!-- soil cross-section -->
+  <path d="M0 660h1440v240H0z" fill="url(#soil)" />
+  <path d="M0 660h1440v34c-200 8-420-6-720 0S200 700 0 694z" fill="#5a4030" />
+  <path d="M0 760c260-10 520 12 760 4s460-14 680-4v8c-220-6-450 10-690 12S240 766 0 770z" fill="#4a3426" opacity=".9" />
+  <g fill="#6f5441" opacity=".85">
+    {pebbles.map((p) => <ellipse cx={p.x} cy={p.y} rx={p.r * 1.6} ry={p.r} />)}
+  </g>
+
+  <!-- roots -->
+  <g stroke="#e9dcc4" stroke-linecap="round" fill="none" opacity=".75">
+    {roots.map((r) => (
+      <g stroke-width="1.6">
+        <path d={`M${r.x} 662C${r.x - 4} ${662 + r.depth * 0.4} ${r.x + 6} ${662 + r.depth * 0.7} ${r.x} ${662 + r.depth}`} />
+        <path d={`M${r.x} ${680}c-${r.spread * 0.6} 18-${r.spread} 40-${r.spread} ${r.depth * 0.45}`} stroke-width="1.2" />
+        <path d={`M${r.x} ${690}c${r.spread * 0.5} 16 ${r.spread} 34 ${r.spread * 1.1} ${r.depth * 0.38}`} stroke-width="1.2" />
+        <path d={`M${r.x} ${720}c-${r.spread * 0.4} 10-${r.spread * 0.7} 24-${r.spread * 0.6} ${r.depth * 0.3}`} stroke-width=".9" />
+      </g>
+    ))}
+  </g>
+  <!-- microbe dots near roots -->
+  <g fill="#d9ae4f" opacity=".7">
+    {roots.map((r, i) => (
+      <>
+        <circle cx={r.x + 9} cy={700 + (i % 4) * 22} r="2.2" />
+        <circle cx={r.x - 12} cy={735 + (i % 3) * 18} r="1.6" />
+        <circle cx={r.x + 4} cy={770 + (i % 5) * 12} r="1.8" />
+      </>
+    ))}
+  </g>
+</svg>

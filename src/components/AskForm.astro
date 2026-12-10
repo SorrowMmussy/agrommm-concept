@@ -1,0 +1,81 @@
+---
+import { t, type Lang } from '../i18n/ui';
+import { crops } from '../data/crops';
+interface Props { lang: Lang; id?: string; variant?: 'ask' | 'dealer' }
+const { lang, id = 'ask', variant = 'ask' } = Astro.props;
+const c = t(lang);
+const f = c.form;
+const fid = (n: string) => `${id}-${n}`;
+const opt = `<span class="font-normal text-soil-600">(${f.optional})</span>`;
+---
+<div>
+  <form data-demo-form novalidate data-msg-required={f.required} data-msg-either={f.contactRequired} data-either="phone,email" class="grid gap-5 sm:grid-cols-2">
+    {variant === 'dealer' && (
+      <div class="sm:col-span-2">
+        <label for={fid('company')} class="field-label">{c.dealers.company}</label>
+        <input id={fid('company')} name="company" class="field" autocomplete="organization" data-required aria-describedby={fid('company-error')} />
+        <p id={fid('company-error')} class="mt-1 text-sm text-error-700" hidden></p>
+      </div>
+    )}
+    <div>
+      <label for={fid('name')} class="field-label">{variant === 'dealer' ? c.dealers.contactName : f.name}</label>
+      <input id={fid('name')} name="name" class="field" autocomplete="name" data-required aria-describedby={fid('name-error')} />
+      <p id={fid('name-error')} class="mt-1 text-sm text-error-700" hidden></p>
+    </div>
+    <div>
+      <label for={fid('phone')} class="field-label">{f.phone}</label>
+      <input id={fid('phone')} name="phone" type="tel" class="field" autocomplete="tel" inputmode="tel" aria-describedby={fid('phone-error')} />
+      <p id={fid('phone-error')} class="mt-1 text-sm text-error-700" hidden></p>
+    </div>
+    <div>
+      <label for={fid('email')} class="field-label">{f.email}</label>
+      <input id={fid('email')} name="email" type="email" class="field" autocomplete="email" />
+    </div>
+    {variant === 'ask' ? (
+      <>
+        <div>
+          <label for={fid('crop')} class="field-label">{f.crop}</label>
+          <select id={fid('crop')} name="crop" class="field">
+            <option value="">{f.cropAny}</option>
+            {crops.map((cr) => <option value={cr.id}>{c.crops[cr.id].name}</option>)}
+          </select>
+        </div>
+        <div>
+          <label for={fid('ha')} class="field-label">{f.hectares} <Fragment set:html={opt} /></label>
+          <input id={fid('ha')} name="ha" type="number" min="0" step="any" inputmode="decimal" class="field" />
+        </div>
+        <div>
+          <label for={fid('soil')} class="field-label">{f.soil} <Fragment set:html={opt} /></label>
+          <input id={fid('soil')} name="soil" class="field" />
+        </div>
+      </>
+    ) : (
+      <>
+        <div>
+          <label for={fid('region')} class="field-label">{c.dealers.region}</label>
+          <input id={fid('region')} name="region" class="field" autocomplete="address-level1" />
+        </div>
+        <div class="sm:col-span-2">
+          <label for={fid('role')} class="field-label">{c.dealers.role}</label>
+          <select id={fid('role')} name="role" class="field">
+            {Object.entries(c.dealers.roles).map(([k, v]) => <option value={k}>{v}</option>)}
+          </select>
+        </div>
+      </>
+    )}
+    <div class="sm:col-span-2">
+      <label for={fid('message')} class="field-label">{f.message}</label>
+      <textarea id={fid('message')} name="message" rows="5" class="field" placeholder={variant === 'ask' ? f.messagePh : ''} data-required aria-describedby={fid('message-error')}></textarea>
+      <p id={fid('message-error')} class="mt-1 text-sm text-error-700" hidden></p>
+    </div>
+    <div class="flex flex-wrap items-center gap-4 sm:col-span-2">
+      <button type="submit" class="btn btn-primary">{f.submit}</button>
+      <p class="text-sm text-soil-700">{f.privacy}</p>
+    </div>
+    <p class="text-sm text-soil-600 sm:col-span-2">{f.demoNote}</p>
+  </form>
+  <div data-success hidden tabindex="-1" role="status" class="rounded-2xl border border-field-600 bg-field-100 p-6 text-field-900">
+    <p class="font-serif text-2xl">{f.success}</p>
+    <p class="mt-2 text-sm">{f.demoNote}</p>
+  </div>
+</div>

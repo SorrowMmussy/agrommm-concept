@@ -1,0 +1,9 @@
+---
+import CropPage from '../../../views/CropPage.astro';
+import { crops, type CropId } from '../../../data/crops';
+export function getStaticPaths() {
+  return crops.map((c) => ({ params: { crop: c.slug.en }, props: { id: c.id } }));
+}
+const { id } = Astro.props as { id: CropId };
+---
+<CropPage lang="en" id={id} />

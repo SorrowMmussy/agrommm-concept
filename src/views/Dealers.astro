@@ -1,0 +1,59 @@
+---
+import Layout from '../layouts/Layout.astro';
+import AskForm from '../components/AskForm.astro';
+import SoilDivider from '../components/SoilDivider.astro';
+import { t, type Lang } from '../i18n/ui';
+import { href, other } from '../i18n/routes';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const c = t(lang);
+const d = c.dealers;
+---
+<Layout lang={lang} title={d.title} altHref={href('dealers', other(lang))} current="dealers">
+  <section class="border-b border-line bg-paper-2">
+    <div class="wrap py-14 md:py-20">
+      <h1 class="text-5xl font-semibold md:text-6xl">{d.title}</h1>
+      <p class="mt-5 max-w-2xl text-lg text-soil-800 md:text-xl">{d.lead}</p>
+    </div>
+  </section>
+
+  <section aria-labelledby="why-title" class="py-16 md:py-24">
+    <div class="wrap">
+      <h2 id="why-title" class="text-3xl md:text-4xl">{d.whyTitle}</h2>
+      <ul class="mt-10 grid gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-2">
+        {d.why.map((w) => (
+          <li class="bg-paper p-7" data-reveal>
+            <h3 class="text-2xl">{w.title}</h3>
+            <p class="mt-2 text-soil-700">{w.text}</p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <section aria-labelledby="sheet-title" class="pb-16 md:pb-24">
+    <div class="wrap">
+      <div class="grid gap-6 rounded-3xl bg-soil-900 p-8 text-paper md:grid-cols-[auto_1fr_auto] md:items-center md:p-10">
+        <svg viewBox="0 0 40 48" width="40" height="48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" class="text-wheat-400"><path d="M4 2h22l10 10v34H4z" /><path d="M26 2v10h10M11 22h18M11 29h18M11 36h12" stroke-linecap="round" /></svg>
+        <div>
+          <h2 id="sheet-title" class="text-3xl">{d.sheetTitle}</h2>
+          <p class="mt-2 text-soil-200">{d.sheetText}</p>
+        </div>
+        <a href={`/downloads/agrommm-technical-sheet-${lang}.pdf`} download class="btn btn-accent">{d.sheetDownload}</a>
+      </div>
+    </div>
+  </section>
+
+  <SoilDivider to="paper-2" />
+
+  <section aria-labelledby="partner-title" class="bg-paper-2 py-16 md:py-24">
+    <div class="wrap grid gap-10 md:grid-cols-[1fr_1.6fr]">
+      <div>
+        <h2 id="partner-title" class="text-3xl md:text-4xl">{d.formTitle}</h2>
+        <p class="mt-4 text-lg text-soil-700">{d.formIntro}</p>
+      </div>
+      <AskForm lang={lang} id="dealer" variant="dealer" />
+    </div>
+  </section>
+</Layout>

@@ -1,0 +1,239 @@
+---
+import Layout from '../layouts/Layout.astro';
+import HeroArt from '../components/HeroArt.astro';
+import CropIcon from '../components/CropIcon.astro';
+import ExampleTag from '../components/ExampleTag.astro';
+import SoilDivider from '../components/SoilDivider.astro';
+import { t, company, type Lang } from '../i18n/ui';
+import { href, cropHref, other } from '../i18n/routes';
+import { crops, cropStyle, cropById } from '../data/crops';
+import { headlineResults, testimonials, events } from '../data/example-data';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const c = t(lang);
+const h = c.home;
+
+const nutrients = [
+  { s: 'N', n: 7, g: 'macro' }, { s: 'P', n: 15, g: 'macro' }, { s: 'K', n: 19, g: 'macro' },
+  { s: 'Ca', n: 20, g: 'secondary' }, { s: 'Mg', n: 12, g: 'secondary' }, { s: 'S', n: 16, g: 'secondary' },
+  { s: 'Fe', n: 26, g: 'micro' }, { s: 'Zn', n: 30, g: 'micro' }, { s: 'Cu', n: 29, g: 'micro' },
+  { s: 'Mn', n: 25, g: 'micro' }, { s: 'B', n: 5, g: 'micro' }, { s: 'Mo', n: 42, g: 'micro' },
+] as const;
+const groupStyle = {
+  macro: 'border-t-field-700 bg-field-100',
+  secondary: 'border-t-wheat-500 bg-wheat-100',
+  micro: 'border-t-soil-600 bg-paper',
+};
+---
+<Layout lang={lang} altHref={href('home', other(lang))}>
+  <!-- Hero -->
+  <section class="relative isolate overflow-hidden md:min-h-[min(88vh,860px)]">
+    <div class="wrap relative z-10 pt-12 pb-10 md:pt-20 md:pb-[22rem] lg:pt-24">
+      <h1 class="max-w-[14ch] text-4xl font-semibold tracking-tight text-soil-950 sm:text-6xl lg:text-7xl">{h.hero.title}</h1>
+      <p class="mt-6 max-w-xl text-lg text-soil-800 md:text-xl">{h.hero.lead}</p>
+      <div class="mt-8 flex flex-wrap gap-3">
+        <a href="#crops" class="btn btn-primary">{h.hero.ctaCrop}</a>
+        <a href={href('calculator', lang)} class="btn btn-ghost text-soil-900">{h.hero.ctaPrice}</a>
+      </div>
+    </div>
+    <HeroArt alt={h.hero.artAlt} class="relative block h-[380px] w-full sm:h-[440px] md:absolute md:inset-0 md:-z-10 md:h-full" />
+  </section>
+
+  <!-- Benefits -->
+  <section aria-labelledby="benefits-title" class="py-20 md:py-28">
+    <div class="wrap">
+      <div class="grid gap-6 md:grid-cols-[1fr_1.2fr] md:items-end">
+        <h2 id="benefits-title" class="text-4xl md:text-5xl">{h.benefits.title}</h2>
+        <p class="text-lg text-soil-700">{h.benefits.intro}</p>
+      </div>
+      <ul class="mt-12 grid gap-px overflow-hidden rounded-2xl border border-line bg-line md:grid-cols-3">
+        {h.benefits.items.map((b, i) => (
+          <li class="flex flex-col bg-paper p-7 md:p-8" data-reveal>
+            <svg viewBox="0 0 120 56" class="mb-6 h-14 w-28 text-soil-700" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+              {i === 0 && (<>
+                <path d="M2 14h116" class="text-field-600" stroke="currentColor" />
+                <circle cx="20" cy="30" r="7" /><circle cx="36" cy="38" r="5" /><circle cx="54" cy="28" r="8" /><circle cx="74" cy="40" r="6" /><circle cx="92" cy="30" r="7" /><circle cx="106" cy="42" r="4" />
+                <path d="M30 22v6M62 20v-2M84 24v4" class="text-wheat-500" stroke="currentColor" stroke-dasharray="1 4" />
+              </>)}
+              {i === 1 && (<>
+                <path d="M2 8h116" class="text-field-600" stroke="currentColor" />
+                <path d="M60 8v46M60 18c-8 6-16 10-26 26M60 22c8 6 18 10 26 24M60 34c-6 4-10 10-12 18M60 30c5 4 9 10 10 16M34 44c-4 2-6 6-7 10M86 46c3 2 5 5 6 8" />
+              </>)}
+              {i === 2 && (<>
+                <path d="M2 10h116" class="text-field-600" stroke="currentColor" />
+                <path d="M14 18v26M14 44l-5-5M14 44l5-5" class="text-soil-400" stroke="currentColor" />
+                <path d="M106 18v26M106 44l-5-5M106 44l5-5" class="text-soil-400" stroke="currentColor" />
+                <text x="44" y="38" class="fill-field-700" stroke="none" font-size="20" font-family="serif" font-weight="600">N P</text>
+                <path d="M40 46h40" class="text-field-600" stroke="currentColor" />
+              </>)}
+            </svg>
+            <h3 class="text-2xl">{b.title}</h3>
+            <p class="mt-3 text-soil-700">{b.text}</p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <SoilDivider to="paper-2" />
+
+  <!-- Products -->
+  <section id="crops" aria-labelledby="crops-title" class="bg-paper-2 py-20 md:py-28">
+    <div class="wrap">
+      <div class="grid gap-6 md:grid-cols-[1fr_1.2fr] md:items-end">
+        <h2 id="crops-title" class="text-4xl md:text-5xl">{h.products.title}</h2>
+        <p class="text-lg text-soil-700">{h.products.intro}</p>
+      </div>
+      <ul class="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {crops.map((cr) => {
+          const cc = c.crops[cr.id];
+          return (
+            <li style={cropStyle(cr)} data-reveal>
+              <article class="group relative flex h-full flex-col rounded-2xl border-2 border-line bg-paper p-6 transition-colors duration-200 hover:border-(--crop) hover:bg-(--crop-tint) focus-within:border-(--crop)">
+                <div class="flex items-center justify-between">
+                  <span class="inline-flex size-14 items-center justify-center rounded-xl bg-(--crop-tint) text-(--crop-ink) transition-colors duration-200 group-hover:bg-paper">
+                    <CropIcon id={cr.id} size={32} />
+                  </span>
+                  <span class="h-2 w-10 rounded-full bg-(--crop)" aria-hidden="true"></span>
+                </div>
+                <h3 class="mt-6 text-2xl">
+                  <a href={cropHref(cr.id, lang)} class="after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none">{cc.name}</a>
+                </h3>
+                <p class="mt-2 flex-1 text-soil-700">{cc.short}</p>
+                <span class="mt-5 inline-flex items-center gap-2 font-semibold text-(--crop-ink)">
+                  {h.products.cta}
+                  <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="transition-transform duration-200 group-hover:translate-x-1"><path d="M3 8h10M9 4l4 4-4 4" /></svg>
+                </span>
+              </article>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  </section>
+
+  <SoilDivider to="soil-900" />
+
+  <!-- Proof -->
+  <section aria-labelledby="proof-title" class="bg-soil-900 py-20 text-paper md:py-24">
+    <div class="wrap">
+      <div class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h2 id="proof-title" class="text-4xl md:text-5xl">{h.proof.title}</h2>
+          <p class="mt-3 max-w-xl text-soil-200">{h.proof.intro}</p>
+        </div>
+        <ExampleTag lang={lang} long />
+      </div>
+      <dl class="mt-12 grid gap-8 sm:grid-cols-3">
+        {headlineResults.map((r) => (
+          <div class="flex flex-col border-t border-soil-700 pt-6" data-reveal>
+            <dt class="order-2 mt-2 text-lg text-soil-200">{h.proof.items[r.key]}</dt>
+            <dd class="order-1 font-serif text-6xl font-semibold text-wheat-400 tabular-nums md:text-7xl">{r.value}</dd>
+          </div>
+        ))}
+      </dl>
+      <a href={href('results', lang)} class="mt-10 inline-block font-semibold text-wheat-200 underline decoration-wheat-500 underline-offset-4 hover:text-paper">{h.proof.link}</a>
+    </div>
+  </section>
+
+  <!-- Testimonials -->
+  <section aria-labelledby="t-title" class="py-20 md:py-28">
+    <div class="wrap" data-carousel data-of={h.testimonials.of}>
+      <div class="flex flex-wrap items-end justify-between gap-4">
+        <div class="flex flex-wrap items-center gap-4">
+          <h2 id="t-title" class="text-4xl md:text-5xl">{h.testimonials.title}</h2>
+          <ExampleTag lang={lang} />
+        </div>
+        <div class="flex items-center gap-3">
+          <p data-status class="text-sm text-soil-700 tabular-nums" aria-live="polite"></p>
+          <button type="button" data-prev class="inline-flex size-12 items-center justify-center rounded-full border border-line-strong hover:bg-paper-2" aria-label={h.testimonials.prev}>
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 8H3M7 4L3 8l4 4" /></svg>
+          </button>
+          <button type="button" data-next class="inline-flex size-12 items-center justify-center rounded-full border border-line-strong hover:bg-paper-2" aria-label={h.testimonials.next}>
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M9 4l4 4-4 4" /></svg>
+          </button>
+        </div>
+      </div>
+      <ul data-track class="mt-10 flex snap-x snap-mandatory gap-5 overflow-x-auto pb-4 [scrollbar-width:thin]" tabindex="0" aria-label={h.testimonials.title}>
+        {testimonials.map((tm) => {
+          const cr = cropById(tm.crop);
+          return (
+            <li class="w-[88%] shrink-0 snap-start sm:w-[60%] lg:w-[calc((100%-2.5rem)/3)]" style={cropStyle(cr)}>
+              <figure class="flex h-full flex-col rounded-2xl border border-line bg-paper-2 p-7">
+                <svg viewBox="0 0 32 24" width="32" height="24" aria-hidden="true" class="text-(--crop)"><path fill="currentColor" d="M0 24V14C0 6 4 1 12 0l1 4c-4 1-6 4-6 8h6v12zm19 0V14c0-8 4-13 12-14l1 4c-4 1-6 4-6 8h6v12z" /></svg>
+                <blockquote class="mt-5 flex-1 font-serif text-xl leading-snug">{tm.quote[lang]}</blockquote>
+                <figcaption class="mt-6 flex items-center gap-3">
+                  <span class="inline-flex size-10 items-center justify-center rounded-full bg-(--crop-tint) text-(--crop-ink)"><CropIcon id={tm.crop} size={22} /></span>
+                  <span><span class="block font-semibold">{tm.name}</span><span class="block text-sm text-soil-700">{tm.farm[lang]}</span></span>
+                </figcaption>
+              </figure>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  </section>
+
+  <!-- Nutrients -->
+  <section aria-labelledby="n-title" class="border-y border-line bg-paper-2 py-20 md:py-24">
+    <div class="wrap">
+      <div class="grid gap-6 md:grid-cols-[1fr_1.2fr] md:items-end">
+        <h2 id="n-title" class="text-4xl md:text-5xl">{h.nutrients.title}</h2>
+        <p class="text-lg text-soil-700">{h.nutrients.intro}</p>
+      </div>
+      <ul class="mt-10 grid grid-cols-3 gap-2 sm:grid-cols-6 xl:grid-cols-12">
+        {nutrients.map((n) => (
+          <li class={`flex aspect-[4/5] flex-col rounded-lg border border-line border-t-4 p-2.5 ${groupStyle[n.g]}`}>
+            <span class="text-xs text-soil-700 tabular-nums">{n.n}</span>
+            <span class="my-auto text-center font-serif text-3xl font-semibold" aria-hidden="true">{n.s}</span>
+            <span class="text-center text-xs text-soil-800"><span class="sr-only">{n.s}: </span>{h.nutrients.names[n.s]}</span>
+          </li>
+        ))}
+      </ul>
+      <ul class="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-sm text-soil-700" aria-label="Legend">
+        <li class="flex items-center gap-2"><span class="h-1 w-5 rounded bg-field-700"></span>{h.nutrients.groups.macro}</li>
+        <li class="flex items-center gap-2"><span class="h-1 w-5 rounded bg-wheat-500"></span>{h.nutrients.groups.secondary}</li>
+        <li class="flex items-center gap-2"><span class="h-1 w-5 rounded bg-soil-600"></span>{h.nutrients.groups.micro}</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- Events -->
+  <section aria-labelledby="e-title" class="py-20 md:py-28">
+    <div class="wrap grid gap-10 md:grid-cols-[1fr_1.6fr]">
+      <div>
+        <h2 id="e-title" class="text-4xl md:text-5xl">{h.events.title}</h2>
+        <p class="mt-4 text-lg text-soil-700">{h.events.intro}</p>
+        <p class="mt-4 flex flex-wrap items-center gap-3 text-sm text-soil-700"><ExampleTag lang={lang} /> {h.events.note}</p>
+      </div>
+      <ul class="divide-y divide-line border-y border-line">
+        {events.map((e) => (
+          <li class="grid gap-1 py-6 sm:grid-cols-[10rem_1fr] sm:gap-6" data-reveal>
+            <p class="font-semibold text-wheat-600">{e.date[lang]}</p>
+            <div>
+              <h3 class="text-2xl">{e.name}</h3>
+              <p class="mt-1 text-soil-700">{e.place[lang]}</p>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <SoilDivider to="field-900" />
+
+  <!-- CTA -->
+  <section aria-labelledby="cta-title" class="bg-field-900 py-20 text-paper md:py-24">
+    <div class="wrap grid gap-8 md:grid-cols-[1.4fr_1fr] md:items-center">
+      <div>
+        <h2 id="cta-title" class="text-4xl md:text-5xl">{h.cta.title}</h2>
+        <p class="mt-4 max-w-xl text-lg text-field-100">{h.cta.text}</p>
+      </div>
+      <div class="flex flex-col items-start gap-4 md:items-end">
+        <a href={`${href('contact', lang)}#ask`} class="btn btn-accent text-lg">{h.cta.button}</a>
+        <p class="text-field-100">{h.cta.call} <a href={company.phoneHref} class="font-semibold text-paper underline underline-offset-4">{company.phone}</a></p>
+      </div>
+    </div>
+  </section>
+</Layout>
