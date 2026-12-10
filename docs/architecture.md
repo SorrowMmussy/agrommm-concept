@@ -118,7 +118,7 @@ The trial map is an extra view of the trials table, not a replacement. The rows 
 
 ## Security model in one paragraph
 
-No server, no accounts, no stored data. The page's Content-Security-Policy (from `astro.config.ts`) allows only the site's own scripts and styles, plus map tiles from Esri and OpenStreetMap and requests to Open-Meteo. The forecast answer is the only outside data a page reads; it passes `parseForecast()` before anything is shown. The only inline script is the banner boot script, a constant string whose hash is added to the policy in `Layout.astro`. Anything read from the URL passes a whitelist in `src/lib/params.ts`. Details: [SECURITY.md](../SECURITY.md).
+No server, no accounts, no stored data. The page's Content-Security-Policy (from `astro.config.ts`) allows only the site's own scripts and styles, plus map tiles from the tile paths of Esri and OpenStreetMap and requests to Open-Meteo's forecast address (`src/data/outside.ts`). Trusted Types are required: no string becomes HTML except Leaflet's few fixed strings, which the one default policy (`src/scripts/trusted-types.ts`) lets through. The forecast answer is the only outside data a page reads; it passes `parseForecast()` before anything is shown. The only inline script is the banner boot script, a constant string whose hash is added to the policy in `Layout.astro`. Anything read from the URL passes a whitelist in `src/lib/params.ts`. Details: [SECURITY.md](../SECURITY.md).
 
 ## Where things are checked
 
