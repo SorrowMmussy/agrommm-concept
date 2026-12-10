@@ -62,7 +62,7 @@ The code keeps to it: no inline event handlers, no `style=""` attributes, no `in
 Open-Meteo's answer is the only outside data the pages read. It is treated as untrusted (`parseForecast()` in `src/lib/apply-timing.ts`, unit tested):
 
 - The request address is built from numbers only: a place from the site's own list, or a position that passed the rounding and the Lithuania check.
-- An answer longer than 200 000 characters is dropped before parsing. The request stops after 12 seconds.
+- The answer is read with a 200 kB limit (`src/lib/read-capped.ts`): a larger declared size is refused before reading, and the download is cancelled as soon as the limit is passed, so an oversized answer is never held in full. The request stops after 12 seconds.
 - The shape is checked field by field: the expected arrays and units (°C, mm), equal lengths, dates in the `YYYY-MM-DD` form, finite numbers in a sane range. Anything else gives the "no forecast" message, never a half-filled page.
 - Only numbers and dates are used, and they are written with `textContent` and SVG attributes. No text from the answer is shown.
 - The cached copy in `sessionStorage` goes through the same check when it is read back.

@@ -11,6 +11,7 @@ import {
 import { clockTime } from '../lib/dates';
 import { scaleShare } from '../lib/forecast-chart';
 import { fill, formatters } from '../lib/format';
+import { readCapped } from '../lib/read-capped';
 import { dayTexts, summaryText, todayTexts, type DayTexts, type TimingConfig, type TimingError, type TodayTexts } from '../lib/timing-view';
 import { must, outputs, readConfig } from './dom';
 import type { ForecastChart } from './forecast-chart';
@@ -18,8 +19,8 @@ import type { ForecastChart } from './forecast-chart';
 const CACHE_MS = FORECAST_CACHE_MINUTES * 60 * 1000;
 /** Give up on the weather service after this long. */
 const FETCH_TIMEOUT_MS = 12_000;
-/** A week of hourly figures is about 10 kB. Anything far beyond that is not our answer. */
-const MAX_ANSWER_CHARS = 200_000;
+/** A week of hourly figures is about 10 kB. Anything far beyond that is not our answer: reading stops there. */
+const MAX_ANSWER_BYTES = 200_000;
 const GEO_OPTIONS: PositionOptions = { enableHighAccuracy: false, timeout: 10_000, maximumAge: 10 * 60 * 1000 };
 
 class TimingFailure extends Error {
@@ -52,7 +53,7 @@ async function fetchForecast(place: Place): Promise<{ forecast: Forecast; savedA
   if (cached) return cached;
   if (!navigator.onLine) throw new TimingFailure('offline');
 
-  let text: string;
+  let text: string | null;
   try {
     // No cookies, no referrer: the service gets the rounded coordinates and nothing else from us.
     const response = await fetch(forecastUrl(place, forecastRequest), {
@@ -61,7 +62,7 @@ async function fetchForecast(place: Place): Promise<{ forecast: Forecast; savedA
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     });
     if (!response.ok) throw new TimingFailure('service');
-    text = await response.text();
+    text = await readCapped(response, MAX_ANSWER_BYTES);
   } catch (error) {
     if (error instanceof TimingFailure) throw error;
     throw new TimingFailure(navigator.onLine ? 'service' : 'offline');
@@ -69,7 +70,7 @@ async function fetchForecast(place: Place): Promise<{ forecast: Forecast; savedA
 
   let body: unknown;
   try {
-    if (text.length > MAX_ANSWER_CHARS) throw new Error('too long');
+    if (text === null) throw new Error('too long');
     body = JSON.parse(text);
   } catch {
     throw new TimingFailure('data');

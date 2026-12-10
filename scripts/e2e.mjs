@@ -294,6 +294,14 @@ try {
     assert.match(await message(notJson.page), /^Orų tarnybos atsakymo perskaityti nepavyko/);
     await notJson.done();
 
+    // An answer far over the size limit (200 kB) is refused, even when it is valid JSON.
+    const oversized = JSON.stringify({ padding: 'x'.repeat(300_000) });
+    const huge = await open('/ar-laikas-naudoti/', DESKTOP, { forecast: { respond: () => ({ body: oversized }) } });
+    await huge.page.locator('[data-place]').selectOption('alytus');
+    await failed(huge.page);
+    assert.match(await message(huge.page), /^Orų tarnybos atsakymo perskaityti nepavyko/);
+    await huge.done();
+
     const offline = await open('/en/time-to-apply/');
     await offline.page.context().setOffline(true);
     await offline.page.locator('[data-place]').selectOption('alytus');
