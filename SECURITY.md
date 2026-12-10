@@ -13,15 +13,18 @@ You can expect a reply within a week. This is a demo, so there is no bug bounty.
 
 ## What the site collects
 
-Nothing.
+Nothing. No visitor data reaches the site's owner: there is no server to receive it.
 
 | Thing | What happens |
 |---|---|
 | Cookies | None. |
 | Analytics, tracking, ads | None. |
-| Forms (ask an agronomist, dealer request) | **Not sent anywhere.** The browser checks the fields and shows a "received" message. No request leaves the page. |
-| Browser storage | One `localStorage` entry, `agrommm-banner = off`, written when you close the preview banner. It never leaves your browser. |
-| URL parameters `crop` and `ha` | Read in the browser to prefill the calculator and the forms. Only a known crop id and a number from 1 to 10 000 are accepted (`src/lib/params.ts`); anything else is ignored. |
+| Forms (ask an agronomist, dealer request, test pack order) | **Not sent anywhere.** The browser checks the fields and shows a "received" message. No request leaves the page. |
+| Harvest calculator | Works in the browser only. The yields you type are not stored and not sent. |
+| Browser storage, permanent | One `localStorage` entry, `agrommm-banner = off`, written when you close the preview banner. It never leaves your browser. |
+| Browser storage, until the tab closes | `sessionStorage`: `agrommm-forecast-place` (the place you last picked for the forecast) and `agrommm-forecast:<place>` (Open-Meteo's answer for it, reused for 1 hour so the same forecast is not asked for twice). Read only by this site, gone when the tab closes. |
+| Your location | Asked for **only** when you press "Use my location". The browser shows its own permission question. The position is rounded to two decimals (about 1 km) before it is used, must be inside Lithuania, and is sent to Open-Meteo as a forecast point. The exact position is never stored or sent. |
+| URL parameters `crop` and `ha` | Read in the browser to prefill the calculator and the forms, and `crop` to preset the filter of the trial map. Only a known crop id and a number from 1 to 10 000 are accepted (`src/lib/params.ts`, `src/lib/trials.ts`); anything else is ignored. |
 
 ## Who your browser talks to
 
@@ -29,7 +32,8 @@ Nothing.
 |---|---|---|
 | GitHub Pages (the site itself) | Every page | Your IP address and the pages you open, as any web host does. |
 | `server.arcgisonline.com` (Esri World Imagery) | Map calculation page only | Your IP address and which map tiles you look at. |
-| `api.open-meteo.com` (Open-Meteo) | Allowed by the policy for the weather feature; pages that do not use it make no request | Your IP address and the coordinates asked for. |
+| `tile.openstreetmap.org` (OpenStreetMap Foundation) | Results page only, when the trial map loads | Your IP address, your browser's name and which map tiles you look at. [OSMF privacy policy](https://osmfoundation.org/wiki/Privacy_Policy). |
+| `api.open-meteo.com` (Open-Meteo, Switzerland) | Home page and "Is it time to apply?" page, and **only after you pick a place** or press "Use my location". Opening the page sends nothing. | Your IP address and the coordinates asked for: a district centre from the site's list, or your position rounded to about 1 km. No key, no cookie, no page address (`referrerPolicy: no-referrer`, `credentials: omit`). Open-Meteo says it keeps request logs for up to 90 days. [Open-Meteo terms and privacy](https://open-meteo.com/en/terms). |
 | `wa.me` (WhatsApp), `tel:` | Only if you click those links | Whatever WhatsApp or your phone app does next. |
 
 Fonts, icons, scripts and styles are served from the site itself. No CDN is used.
@@ -43,7 +47,7 @@ Every page carries a Content-Security-Policy in a `<meta>` tag (GitHub Pages can
 default-src 'self';
 script-src  'self' 'sha256-…';       no inline scripts except the hashed ones, no eval
 style-src   'self';                  no inline styles
-img-src     'self' data: https://server.arcgisonline.com;
+img-src     'self' data: https://server.arcgisonline.com https://tile.openstreetmap.org;
 connect-src 'self' https://api.open-meteo.com;
 font-src    'self';
 object-src  'none';
@@ -52,6 +56,18 @@ form-action 'none';
 ```
 
 The code keeps to it: no inline event handlers, no `style=""` attributes, no `innerHTML` with data, no CSS selectors or HTML built from URL parameters. Text is written with `textContent`.
+
+### Data from outside: the forecast
+
+Open-Meteo's answer is the only outside data the pages read. It is treated as untrusted (`parseForecast()` in `src/lib/apply-timing.ts`, unit tested):
+
+- The request address is built from numbers only: a place from the site's own list, or a position that passed the rounding and the Lithuania check.
+- An answer longer than 200 000 characters is dropped before parsing. The request stops after 12 seconds.
+- The shape is checked field by field: the expected arrays and units (°C, mm), equal lengths, dates in the `YYYY-MM-DD` form, finite numbers in a sane range. Anything else gives the "no forecast" message, never a half-filled page.
+- Only numbers and dates are used, and they are written with `textContent` and SVG attributes. No text from the answer is shown.
+- The cached copy in `sessionStorage` goes through the same check when it is read back.
+
+Map popups on the results page are the page's own markup, cloned from a `<template>`; nothing in them comes from the URL or from the tile server.
 
 ### What a `<meta>` policy cannot do
 
@@ -65,9 +81,16 @@ If the site moves to a host that can send headers (Cloudflare Pages, Netlify), s
 Content-Security-Policy: …; frame-ancestors 'none'
 X-Content-Type-Options: nosniff
 Referrer-Policy: strict-origin-when-cross-origin
-Permissions-Policy: geolocation=(), camera=(), microphone=()
+Permissions-Policy: geolocation=(self), camera=(), microphone=()
 Strict-Transport-Security: max-age=31536000
 ```
+
+## Outside services before going official
+
+| Service | Today | Before a commercial launch |
+|---|---|---|
+| Open-Meteo forecast | Free API, no key, called from the browser. Its terms allow **non-commercial use only** (under 10 000 calls a day). The data licence is CC BY 4.0; the credit and link are shown under the forecast. | Buy Open-Meteo's API plan or use another licensed source. The paid API uses another host and an API key. A key must never be in the page, so add a small proxy (a Cloudflare Worker is enough) that holds the key, accepts only the site's origin and the known parameters, and caches answers. Then change `connect-src` to the proxy. |
+| OpenStreetMap tiles | The foundation's own tile server, free, no uptime promise, not for heavy use. The credit "© OpenStreetMap contributors" is on the map. | Switch to a paid tile provider (MapTiler, Stadia Maps, Mapbox) and update `img-src`. |
 
 ## Before the forms send anything
 
@@ -79,14 +102,14 @@ A real version needs a small backend. Two simple choices:
 | Form service (Formspree and similar) | The form posts to the service; it emails the message. | Free tier for low volume, then a monthly fee. |
 | Cloudflare Worker (or Pages Function) | A few lines of code receive the form and send an email. | Free tier covers a site this size. |
 
-Where it plugs in: `src/scripts/demo-forms.ts` (replace the "show success" step with a `fetch`), `src/components/AskForm.astro` (the fields of both forms). In `astro.config.ts` add the endpoint to `connect-src` (for `fetch`) or change `form-action` (for a plain form post).
+Where it plugs in: `src/scripts/demo-forms.ts` (replace the "show success" step with a `fetch`), `src/components/AskForm.astro` (the fields of the question and dealer forms) and `src/components/OrderForm.astro` (the test pack order). In `astro.config.ts` add the endpoint to `connect-src` (for `fetch`) or change `form-action` (for a plain form post).
 
 The backend must check everything again. The browser checks are for convenience only.
 
 - Accept only the known fields; drop the rest.
 - Length limits on every field (for example name 100, message 2 000 characters).
 - `email` and `phone` have a valid shape; at least one is present.
-- `crop` is one of the ids in `src/data/crops.ts`; `ha` is a number from 1 to 10 000.
+- `crop` is one of the ids in `src/data/crops.ts`; `ha` is a number from 1 to 10 000; `district` is one of the ids in `src/data/districts.ts`; the sowing month is 1 to 12.
 - Put the values in the email **body as plain text**. Never in headers (subject, reply-to) without stripping line breaks, and never as HTML.
 - Limit requests per IP address, and add a spam check (Cloudflare Turnstile, or a honeypot field plus a minimum fill time).
 - Accept requests only from the site's own origin (CORS and an `Origin` check).
@@ -104,4 +127,4 @@ The backend must check everything again. The browser checks are for convenience 
 ## Checked on every build
 
 `npm run gate` fails if a built page has no policy, an inline script before the policy, an inline style or handler, an external link without `rel="noopener noreferrer"`, or a resource from another origin.
-`npm run e2e` opens every page in Chromium and fails on any policy violation or script error.
+`npm run e2e` opens every page in Chromium and fails on any policy violation or script error. It also checks that no forecast request leaves before a place is picked, that a located position is rounded before it is sent, and that a broken or hostile forecast answer ends in the error message.

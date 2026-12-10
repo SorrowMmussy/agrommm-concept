@@ -2,6 +2,8 @@ Third-party notices
 
 This website includes the open-source work listed below. Each part stays under its own licence.
 Satellite imagery on the map page: Esri World Imagery (credit shown on the map).
+Map of the trial sites: (c) OpenStreetMap contributors, Open Database License 1.0, https://www.openstreetmap.org/copyright
+Weather forecast: Open-Meteo.com, CC BY 4.0, https://open-meteo.com
 
 ------------------------------------------------------------------------
 

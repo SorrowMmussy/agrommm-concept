@@ -27,6 +27,8 @@ const rule = `\n\n${'-'.repeat(72)}\n\n`;
 const intro =
   'Third-party notices\n\n' +
   'This website includes the open-source work listed below. Each part stays under its own licence.\n' +
-  'Satellite imagery on the map page: Esri World Imagery (credit shown on the map).';
+  'Satellite imagery on the map page: Esri World Imagery (credit shown on the map).\n' +
+  'Map of the trial sites: (c) OpenStreetMap contributors, Open Database License 1.0, https://www.openstreetmap.org/copyright\n' +
+  'Weather forecast: Open-Meteo.com, CC BY 4.0, https://open-meteo.com';
 await writeFile(OUT, `${intro}${rule}${sections.join(rule)}\n`);
 console.log(`wrote ${OUT}: ${shipped.join(', ')}`);

@@ -1,15 +1,15 @@
 # Architecture
 
-A static site. Astro turns data, copy and views into plain HTML files at build time. A few small scripts make the calculator, the map, the forms and the charts work in the browser.
+A static site. Astro turns data, copy and views into plain HTML files at build time. A few small scripts make the calculators, the maps, the forecast, the forms and the charts work in the browser.
 
 ## How a page is made
 
 ```mermaid
 flowchart LR
   subgraph Sources
-    data["src/data<br/>example-data.ts, crops.ts<br/>(every number)"]
+    data["src/data<br/>example-data.ts, crops.ts,<br/>districts.ts, apply-rules.ts<br/>(every number, place and rule)"]
     i18n["src/i18n<br/>config.ts, routes.ts, ui.ts<br/>(languages, URLs, every word)"]
-    lib["src/lib<br/>pure logic, unit tested<br/>(prices, budget, area, formats)"]
+    lib["src/lib<br/>pure logic, unit tested<br/>(prices, budget, area, formats,<br/>forecast verdicts, trial maths)"]
     styles["src/styles/global.css<br/>(design tokens)"]
   end
 
@@ -22,7 +22,12 @@ flowchart LR
 
   subgraph Browser
     html["dist/*.html<br/>first results already in the HTML"]
-    scripts["src/scripts<br/>calculator, field, forms,<br/>carousel, charts, menu, banner"]
+    scripts["src/scripts<br/>calculator, field, trial map,<br/>forecast, harvest, forms,<br/>carousel, charts, menu, banner"]
+  end
+
+  subgraph Outside["Outside services (browser only)"]
+    meteo["api.open-meteo.com<br/>forecast, after a place is picked"]
+    tiles["Map tiles<br/>Esri (field map), OpenStreetMap (trial map)"]
   end
 
   data --> views
@@ -37,6 +42,8 @@ flowchart LR
   lib --> scripts
   data --> scripts
   html --> scripts
+  scripts -.-> meteo
+  scripts -.-> tiles
 ```
 
 Read it left to right:
@@ -70,29 +77,55 @@ Both go through `src/lib/pricing.ts`, so the two can never disagree. The map pag
 
 A view hands its script what it needs as JSON in one `data-*` attribute (translated unit labels, the link of the quote form). The script reads it with `readConfig()` from `src/scripts/dom.ts`. Scripts never look words up themselves.
 
+The harvest calculator follows the same pattern (`compareStrips()` in `src/lib/strip-trial.ts`).
+
+## Live data: the forecast
+
+"Is it time to apply?" is the one feature whose numbers do not exist at build time. It keeps the same layers, with one more step for data that comes from outside:
+
+```
+ApplyTiming.astro   --build-->  the empty states: "pick a place", 7 day cells, chart frame
+apply-timing.ts     --pick-->   forecastUrl(place)            address from numbers only
+                    --fetch-->  parseForecast(json)           untrusted answer: checked, or null
+                    -->         outlook(forecast, applyRules) a verdict per day
+                    -->         timing-view.ts texts          rewrites [data-out], the cells and the chart
+```
+
+- **Rules are data.** `src/data/apply-rules.ts` holds the two thresholds; `dayVerdict()` in `src/lib/apply-timing.ts` is a pure function of a day's soil temperature and rain. Change a threshold and the verdicts, the chart lines and the copy that names them follow.
+- **One component, two sizes.** `ApplyTiming.astro` renders the compact widget on the home page and the full page (`variant`). Both share the picked place through `sessionStorage`.
+- **The chart is hand-built SVG** (`src/lib/forecast-chart.ts` for the geometry, `src/scripts/forecast-chart.ts` for the DOM), loaded only on the full page. Chart.js draws the bar charts; this one needs two stacked panels with threshold lines, a crosshair and keyboard steps, which is simpler by hand than through a library.
+- **Every state is in the markup**: idle, loading, ready, error. The script sets `data-state` on the widget and shows the matching part; it never builds the message from pieces.
+
+## Maps
+
+`src/scripts/leaflet-map.ts` is the one place that loads Leaflet and knows the tile hosts. The field page asks it for satellite tiles, the trial map for street tiles. A new map adds a tile source there and its host to `img-src` in `astro.config.ts`.
+
+The trial map is an extra view of the trials table, not a replacement. The rows of `trials` in `example-data.ts` render the table, the popups (as `<template>` elements) and the pins; one filter (`src/lib/trials.ts`) hides rows and pins together. Parts that need JavaScript carry the class `needs-script`: they keep their space while scripts load and are hidden when scripting is off.
+
 ## Routing and languages
 
 - `src/i18n/config.ts` lists the languages. The default (`lt`) has no URL prefix; others live under `/<code>/`.
-- `src/i18n/routes.ts` holds every slug per language and builds every link (`href()`, `cropHref()`, `askHref()`). No view writes a URL by hand.
+- `src/i18n/routes.ts` holds every slug per language and builds every link (`href()`, `cropHref()`, `askHref()`, `trialMapHref()`). No view writes a URL by hand. `navMenu` in the same file is the menu: top-level links and one "Tools" group.
 - `Layout.astro` gets the current `route` and builds the language switch and the `hreflang` links from it, so a page always links to itself in the other language.
 - Types do the bookkeeping: copy, slugs and translated data are `Record<Lang, …>`, so a missing translation is a type error, not a blank on the page.
 
 ## Styling
 
 - All colours, fonts and motion timings are tokens in `src/styles/global.css` (`@theme`). Components use the Tailwind names (`bg-paper`, `text-soil-700`).
-- Each crop has three colour variables (`--crop`, `--crop-ink`, `--crop-tint`) switched on by a `data-crop="…"` attribute. No inline styles are needed, which the security policy forbids anyway.
+- Each crop has three colour variables (`--crop`, `--crop-ink`, `--crop-tint`) switched on by a `data-crop="…"` attribute. No inline styles are needed, which the security policy forbids anyway. Forecast verdicts work the same way with `data-verdict="good | wait | rain | unknown"`.
+- Printing the harvest result: the script adds the class `print-card` to `<html>` for the print, and the print styles then hide everything but the card.
 - Dark sections add the class `on-dark`, which flips the text, muted text and focus-ring colours.
 
 ## Security model in one paragraph
 
-No server, no accounts, no stored data. The page's Content-Security-Policy (from `astro.config.ts`) allows only the site's own scripts and styles, plus map tiles from Esri and requests to Open-Meteo. The only inline script is the banner boot script, a constant string whose hash is added to the policy in `Layout.astro`. Anything read from the URL passes a whitelist in `src/lib/params.ts`. Details: [SECURITY.md](../SECURITY.md).
+No server, no accounts, no stored data. The page's Content-Security-Policy (from `astro.config.ts`) allows only the site's own scripts and styles, plus map tiles from Esri and OpenStreetMap and requests to Open-Meteo. The forecast answer is the only outside data a page reads; it passes `parseForecast()` before anything is shown. The only inline script is the banner boot script, a constant string whose hash is added to the policy in `Layout.astro`. Anything read from the URL passes a whitelist in `src/lib/params.ts`. Details: [SECURITY.md](../SECURITY.md).
 
 ## Where things are checked
 
 | What | Where |
 |---|---|
 | Types, missing translations | `npm run check` |
-| Maths, formats, whitelists, routes, contrast | `tests/unit/*.test.ts` |
+| Maths, formats, whitelists, routes, contrast, forecast verdicts and answer check | `tests/unit/*.test.ts` |
 | Built HTML rules (noindex, banner, CSP, links, example tags) | `scripts/check-dist.mjs` with helpers in `scripts/lib/html-checks.mjs` |
-| Real browser behaviour and accessibility | `scripts/e2e.mjs` |
+| Real browser behaviour and accessibility | `scripts/e2e.mjs` (the forecast is answered from `scripts/lib/forecast-fixture.mjs`, never from the network) |
 | Speed and best practices | `scripts/lighthouse.mjs` |
