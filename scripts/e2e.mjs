@@ -691,6 +691,47 @@ try {
     await done();
   });
 
+  await check('Trusted Types: Leaflet draws, and no other string becomes HTML or a script', async () => {
+    /** Tries each way of turning a string into markup or code; says what the browser did. */
+    const attempts = (page) => page.evaluate(() => {
+      const outcome = (write) => {
+        try {
+          write();
+          return 'allowed';
+        } catch (error) {
+          return error.name;
+        }
+      };
+      const div = document.createElement('div');
+      return {
+        innerHTML: outcome(() => { div.innerHTML = '<img src="x" alt="">'; }),
+        insertAdjacentHTML: outcome(() => div.insertAdjacentHTML('beforeend', '<b>x</b>')),
+        scriptText: outcome(() => { document.createElement('script').textContent = 'window.__ran = 1'; }),
+        otherPolicy: outcome(() => window.trustedTypes.createPolicy('other', { createHTML: (s) => s })),
+      };
+    });
+    const refused = { innerHTML: 'TypeError', insertAdjacentHTML: 'TypeError', scriptText: 'TypeError', otherPolicy: 'TypeError' };
+
+    for (const path of ['/zemelapyje/', '/']) {
+      const context = await browser.newContext({ viewport: DESKTOP });
+      await context.route((url) => url.origin !== origin, (route) => route.fulfill({ status: 200, contentType: 'image/png', body: BLANK_PNG }));
+      const page = await context.newPage();
+      const errors = [];
+      page.on('pageerror', (error) => errors.push(error.message));
+      await page.goto(origin + path, { waitUntil: 'networkidle' });
+      if (path === '/zemelapyje/') {
+        // Leaflet's own strings pass the policy: buttons, credit line, the field.
+        await page.waitForSelector('.leaflet-container path.field-shape');
+        assert.equal(await page.locator('.leaflet-control-zoom-in span').textContent(), '+');
+        assert.match(await page.locator('.leaflet-control-attribution').innerText(), /Leaflet.*Esri/s);
+      }
+      assert.deepEqual(errors, [], `${path}: script errors before the attempts`);
+      assert.deepEqual(await attempts(page), refused, path);
+      assert.equal(await page.evaluate(() => window.__ran), undefined);
+      await context.close();
+    }
+  });
+
   await check('map calculation: limits, and the largest field still fits a phone', async () => {
     const { page, done } = await open('/en/map-calculation/', PHONE);
     await page.waitForSelector('.leaflet-container path.field-shape');

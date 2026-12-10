@@ -6,7 +6,7 @@ import { resolveInRoot } from '../../scripts/lib/serve-dist.mjs';
 import { urlOf } from '../../scripts/lib/pages.mjs';
 
 const context = { langs: ['lt', 'en'], siteOrigin: 'https://agrommmdemo.denaskinderis.lt' };
-const CSP = "default-src 'self';img-src 'self' data:;object-src 'none';base-uri 'self';form-action 'none'; script-src 'self' 'sha256-abc='; style-src 'self' ;";
+const CSP = "default-src 'self';img-src 'self' data:;object-src 'none';base-uri 'self';form-action 'none';require-trusted-types-for 'script';trusted-types default; script-src 'self' 'sha256-abc='; style-src 'self' ;";
 
 /** A page that passes every check. `change` edits it to break one thing. */
 const page = (change: (html: string) => string = (html) => html) =>
@@ -41,6 +41,7 @@ describe('pageProblems', () => {
     ['a missing CSP', (h: string) => h.replace(/<meta http-equiv[^>]*>/, ''), /Content-Security-Policy/],
     ['a CSP with unsafe-inline', (h: string) => h.replace("script-src 'self'", "script-src 'self' 'unsafe-inline'"), /unsafe-inline/],
     ['a CSP without form-action', (h: string) => h.replace("form-action 'none';", ''), /form-action/],
+    ['a CSP without Trusted Types', (h: string) => h.replace("require-trusted-types-for 'script';", ''), /require-trusted-types-for/],
     ['a script before the CSP', (h: string) => h.replace('<title>', '<script>1</script><title>'), /before the CSP/],
     ['an inline style', (h: string) => h.replace('<div id="preview-banner">', '<div id="preview-banner" style="color:red">'), /inline style/],
     ['an inline event handler', (h: string) => h.replace('<a href="/rezultatai/#trials">', '<a href="/rezultatai/" onclick="x()">'), /event handler/],

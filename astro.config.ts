@@ -22,6 +22,11 @@ export default defineConfig({
         "object-src 'none'",
         "base-uri 'self'",
         "form-action 'none'",
+        // Trusted Types: no string becomes HTML unless the one policy, "default", lets it through
+        // (src/scripts/trusted-types.ts; only Leaflet's fixed strings pass). No string ever becomes a script.
+        // Browsers without Trusted Types ignore these two lines.
+        "require-trusted-types-for 'script'",
+        'trusted-types default',
       ],
     },
   },

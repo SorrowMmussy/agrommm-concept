@@ -117,7 +117,7 @@ export function unfilledPlaceholders(html) {
   return [...new Set(texts.flatMap((text) => text.match(PLACEHOLDER) ?? []))];
 }
 
-const REQUIRED_CSP = ["default-src 'self'", "base-uri 'self'", "form-action 'none'", "object-src 'none'"];
+const REQUIRED_CSP = ["default-src 'self'", "base-uri 'self'", "form-action 'none'", "object-src 'none'", "require-trusted-types-for 'script'"];
 
 /**
  * Problems of one built page, as sentences. An empty list means the page passes.

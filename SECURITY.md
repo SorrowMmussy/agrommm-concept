@@ -54,9 +54,13 @@ font-src    'self';
 object-src  'none';
 base-uri    'self';
 form-action 'none';
+require-trusted-types-for 'script';  no string becomes HTML or a script without the policy below
+trusted-types default;               the only policy there may be
 ```
 
 The outside sources are not whole hosts but the paths the pages use: the tile folders and the one forecast address. They are built from the addresses in `src/data/outside.ts`, which the map and forecast code read too, so the code and the policy cannot drift apart (tested in `tests/unit/outside.test.ts`).
+
+**Trusted Types.** The browser refuses any plain string written into an HTML sink (`innerHTML`, `insertAdjacentHTML`, …) and any string for a script. Our own code writes no HTML. Leaflet does, for its zoom buttons, the popup close button and the credit line; the one policy, `default` (`src/scripts/trusted-types.ts`, installed before Leaflet loads), lets exactly those constant strings through (`mapHtml` in `src/scripts/leaflet-map.ts`) and refuses everything else. A Leaflet update that writes other HTML fails the browser checks. Browsers without Trusted Types (older Firefox and Safari) ignore these two lines; the rules below still hold there.
 
 The code keeps to it: no inline event handlers, no `style=""` attributes, no `innerHTML` with data, no CSS selectors or HTML built from URL parameters. Text is written with `textContent`.
 
@@ -131,5 +135,5 @@ The backend must check everything again. The browser checks are for convenience 
 
 ## Checked on every build
 
-`npm run gate` fails if a built page has no policy, an inline script before the policy, an inline style or handler, an external link without `rel="noopener noreferrer"`, or a resource from another origin.
-`npm run e2e` opens every page in Chromium and fails on any policy violation or script error. It also checks that no forecast request leaves before a place is picked, that a located position is rounded before it is sent, and that a broken or hostile forecast answer ends in the error message.
+`npm run gate` fails if a built page has no policy, no Trusted Types line, an inline script before the policy, an inline style or handler, an external link without `rel="noopener noreferrer"`, or a resource from another origin.
+`npm run e2e` opens every page in Chromium and fails on any policy violation (Trusted Types included) or script error. It also checks that a string written as HTML or as a script is refused, on a page with a map and on one without. It also checks that no forecast request leaves before a place is picked, that a located position is rounded before it is sent, and that a broken or hostile forecast answer ends in the error message.
