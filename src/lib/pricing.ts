@@ -48,7 +48,8 @@ export interface Quote {
  * discount is taken off.
  */
 export function quote(areaHa: number, pricing: ProductPricing, tiers: readonly DiscountTier[]): Quote {
-  // 0.1 kg/ha × 30 ha is 3.0000000000000004 in binary floats: round before rounding up to packs.
+  // Some products are not exact in binary floats (1.1 kg/ha × 50 ha is 55.00000000000001, which would
+  // round up to 56 packs): round to a millionth of a kilogram before rounding up to packs.
   const productKg = round(pricing.doseKgPerHa * areaHa, 6);
   const packs = Math.ceil(round(productKg / pricing.packKg, 6));
   const pct = discountPct(areaHa, tiers);

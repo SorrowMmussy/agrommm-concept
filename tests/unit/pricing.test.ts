@@ -46,9 +46,15 @@ describe('quote', () => {
     expect(q.perHa).toBe(75);
   });
 
-  it('does not add a pack because of float noise (0.1 × 30 is 3.0000000000000004)', () => {
+  it('does not add a pack because of float noise (1.1 × 50 is 55.00000000000001)', () => {
+    const heavyDose = { ...grandMix, doseKgPerHa: 1.1 };
+    expect(1.1 * 50).toBeGreaterThan(55); // the noise is real: a plain Math.ceil would give 56
+    expect(quote(50, heavyDose, []).packs).toBe(55);
+    expect(quote(50, heavyDose, []).productKg).toBe(55);
+  });
+
+  it('gives the exact pack count for every whole area from 1 to 1 000 ha', () => {
     expect(quote(30, grandMix, tiers).packs).toBe(3);
-    expect(quote(70, grandMix, tiers).packs).toBe(7);
     expect(quote(70, grandMix, tiers).total).toBe(3150);
     for (let ha = 1; ha <= 1000; ha++) {
       expect(quote(ha, grandMix, []).packs, `${ha} ha`).toBe(Math.ceil(ha / 10));
