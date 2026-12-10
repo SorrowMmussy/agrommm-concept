@@ -73,8 +73,10 @@ const sheetCss = `
   .box p + p { margin-top: 1.2em; }
 
   /* Strip-trial guide: one page to print and take to the field. */
-  .guide h1 { margin-top: 16px; }
-  .guide h2 { margin-top: 16px; }
+  .guide h1 { margin-top: 14px; }
+  .guide h2 { margin-top: 12px; }
+  /* The footer follows the text here: a fixed footer sat on the last line when the text ran long (English). */
+  .guide .foot { position: static; margin-top: 8px; }
   .guide .lead { font-size: 13px; max-width: 60ch; }
   .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 26px; }
   .steps { margin: 8px 0 0; padding: 0; list-style: none; counter-reset: step; }

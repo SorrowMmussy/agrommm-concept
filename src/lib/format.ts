@@ -37,6 +37,12 @@ const typographic = (text: string): string => text.replace(/-/g, MINUS);
 /** Not-a-number and infinities render as zero, never as "NaN". */
 const safe = (value: number): number => (Number.isFinite(value) ? value : 0);
 
+/**
+ * Zero for a value that shows as zero at `digits` decimals (−0, −0.3 € in whole euros), so
+ * Intl does not print it as "−0 €" or "−0 %". Larger values pass unchanged: Intl rounds them.
+ */
+const unsignedZero = (value: number, digits: number): number => (Math.abs(value) < 0.5 / 10 ** digits ? 0 : value);
+
 function build(lang: Lang): Formatters {
   const locale = localeOf(lang);
   const cache = new Map<string, Intl.NumberFormat>();
@@ -59,11 +65,11 @@ function build(lang: Lang): Formatters {
     fixed: (value, digits) => number(value, digits, digits),
     signed: (value, maxDigits = 1) =>
       typographic(nf(`s${maxDigits}`, { maximumFractionDigits: maxDigits, signDisplay: 'exceptZero' }).format(safe(value))),
-    eur: (value) => typographic(nf('eur', euro).format(safe(value))),
+    eur: (value) => typographic(nf('eur', euro).format(unsignedZero(safe(value), 0))),
     eurCents: (value) =>
-      typographic(nf('eur2', { ...euro, minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(safe(value))),
+      typographic(nf('eur2', { ...euro, minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(unsignedZero(safe(value), 2))),
     signedEur: (value) => typographic(nf('eur+', { ...euro, signDisplay: 'exceptZero' }).format(safe(value))),
-    pct: (value) => typographic(nf('pct', percent).format(safe(value) / 100)),
+    pct: (value) => typographic(nf('pct', percent).format(unsignedZero(safe(value), 0) / 100)),
     signedPct: (value) => typographic(nf('pct+', { ...percent, signDisplay: 'exceptZero' }).format(safe(value) / 100)),
     unit: (value, unit, maxDigits = 1) => `${number(value, 0, maxDigits)}${NBSP}${unit}`,
   };

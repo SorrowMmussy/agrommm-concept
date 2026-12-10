@@ -84,6 +84,11 @@ export function fieldBudget(input: FieldInput): FieldBudget {
   };
 }
 
-/** Width of a bar as a per-cent share of the largest value shown, clamped to 0–100. */
-export const barShare = (value: number, max: number): number =>
-  max > 0 ? Math.min(100, Math.max(0, (value / max) * 100)) : 0;
+/**
+ * Width of a bar as a per-cent share of the largest value shown, clamped to 0–100.
+ * A share that is not a number (an absurd area makes the amounts infinite) is 0, never "NaN%".
+ */
+export const barShare = (value: number, max: number): number => {
+  const share = max > 0 ? (value / max) * 100 : 0;
+  return Number.isFinite(share) ? Math.min(100, Math.max(0, share)) : 0;
+};

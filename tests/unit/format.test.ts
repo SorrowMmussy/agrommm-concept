@@ -44,6 +44,20 @@ describe('formatters', () => {
     expect(en.fixed(-10.04, 1)).toBe('−10.0');
   });
 
+  it('writes a zero amount or per cent without a sign', () => {
+    expect(plain(lt.eur(-0))).toBe('0 €');
+    expect(plain(lt.eur(-0.4))).toBe('0 €');
+    expect(en.eur(-0.49)).toBe('€0');
+    expect(en.eurCents(-0.004)).toBe('€0.00');
+    expect(plain(lt.pct(-0.3))).toBe('0 %');
+    expect(en.pct(-0)).toBe('0%');
+    // From half a unit on, the amount is not zero and keeps its minus, rounded as Intl rounds.
+    expect(en.eur(-0.5)).toBe('−€1');
+    expect(en.eurCents(-0.005)).toBe('−€0.01');
+    expect(plain(lt.pct(-0.5))).toBe('−1 %');
+    expect(plain(lt.eur(-1234.5))).toBe('−1 235 €');
+  });
+
   it('puts a plus on a plain gain, a real minus on a loss and nothing on zero', () => {
     expect(lt.signed(0.9)).toBe('+0,9');
     expect(en.signed(-0.31, 2)).toBe('−0.31');

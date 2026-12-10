@@ -44,7 +44,10 @@ const limits = { min: f.num(AREA_LIMITS.min, 0), max: f.num(AREA_LIMITS.max, 0) 
           <p id="ha-error" class="field-error" hidden>{fill(k.hectaresError, limits)}</p>
         </div>
         <div class="rounded-xl border border-line p-4">
-          <h2 class="font-sans text-base font-semibold">{k.discountsTitle}</h2>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="font-sans text-base font-semibold">{k.discountsTitle}</h2>
+            <ExampleTag lang={lang} />
+          </div>
           <ul class="mt-2 grid gap-1 text-soil-700">
             {volumeDiscounts.map((tier) => (
               <li>{fill(k.discountLine, { area: f.unit(tier.fromHa, units.ha, 0), pct: f.signedPct(-tier.pct) })}</li>

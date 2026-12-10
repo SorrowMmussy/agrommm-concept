@@ -70,6 +70,13 @@ describe('barShare and budgetBars', () => {
     expect(barShare(-5, 200)).toBe(0);
     expect(barShare(5, 0)).toBe(0);
   });
+  it('never gives a width that is not a number', () => {
+    expect(barShare(Infinity, Infinity)).toBe(0);
+    expect(barShare(Number.NaN, 200)).toBe(0);
+    expect(barShare(50, Number.NaN)).toBe(0);
+    const huge = budgetBars(fieldBudget({ ...input, areaHa: 1e306 }));
+    for (const share of Object.values(huge)) expect(Number.isFinite(share)).toBe(true);
+  });
   it('gives the largest amount a full bar', () => {
     const bars = budgetBars(fieldBudget(input));
     expect(bars.withRevenue).toBe(100);
