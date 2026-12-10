@@ -2,7 +2,7 @@
 project: agrommm
 name: Agro MMM demo site
 description: "Concept website for a friend's soil-supplement company, live at https://agrommmdemo.denaskinderis.lt (GitHub Pages, public repo)."
-next: "Fable lane agrommm-features running (1 ha trial, time-to-apply, trial map); land + push when it passes"
+next: "Waiting on Agro MMM: real doses per crop; before going official: paid Open-Meteo + tile provider, agronomist check of 8 C / 10 mm rules"
 milestones:
   - code: A
     name: Demo live
@@ -37,6 +37,7 @@ milestones:
       - key: c-features
         name: "Three features (Fable)"
         lane: agrommm-features
-        status: in_progress
+        status: done
+        proof: "gate green (329 unit tests, 31 pages); live 2026-12-10: /isbandykite-1-ha/, /ar-laikas-naudoti/ (Open-Meteo 200, Alytus 0.2 C), trial map on /rezultatai/"
       - key: c-doses
         name: "Real doses per crop from Agro MMM"
