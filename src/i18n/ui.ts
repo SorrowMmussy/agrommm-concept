@@ -594,7 +594,7 @@ const lt = {
     errors: {
       required: 'Užpildykite šį lauką.',
       either: 'Nurodykite telefoną arba el. paštą.',
-      email: 'Patikrinkite el. pašto adresą, pvz., vardas@ukis.lt.',
+      email: 'Patikrinkite el. pašto adresą, pvz., vardas@example.com.',
     } satisfies Record<FormError, string>,
     privacy: 'Jūsų duomenis naudosime tik atsakyti į šį klausimą.',
   },
@@ -1195,7 +1195,7 @@ const en: Copy = {
     errors: {
       required: 'Fill in this field.',
       either: 'Give a phone number or an email address.',
-      email: 'Check the email address, for example name@farm.lt.',
+      email: 'Check the email address, for example name@example.com.',
     },
     privacy: 'We use your details only to answer this question.',
   },

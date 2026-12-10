@@ -665,7 +665,7 @@ try {
     await page.locator('#ask-email').fill('ne-pastas');
     await page.locator('form[data-demo-form] button[type="submit"]').click();
     assert.ok(await page.locator('#ask-email-error').isVisible());
-    await page.locator('#ask-email').fill('jonas@ukis.lt');
+    await page.locator('#ask-email').fill('jonas@example.com');
     await page.locator('form[data-demo-form] button[type="submit"]').click();
     assert.ok(await page.locator('[data-success]').isVisible());
     assert.equal(await page.locator('form[data-demo-form]').isVisible(), false);

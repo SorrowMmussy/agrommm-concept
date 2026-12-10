@@ -103,6 +103,16 @@ describe('copy', () => {
       for (const [path, text] of strings(ui[lang])) expect(text, `${lang}${path}`).not.toMatch(/[!→›»↗]|->/);
     }
   });
+  it('writes example email addresses with a domain reserved for examples (RFC 2606), never a real one', () => {
+    const reserved = /@(?:[\w-]+\.)*(?:example\.(?:com|net|org)|[\w-]+\.(?:example|test))$/;
+    for (const lang of langs) {
+      for (const [path, text] of strings(ui[lang])) {
+        for (const address of text.match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g) ?? []) {
+          expect(address.replace(/\.$/, ''), `${lang}${path}`).toMatch(reserved);
+        }
+      }
+    }
+  });
   it('localises every example string', () => {
     for (const lang of langs) {
       for (const trial of trials) expect(trial.district[lang] && trial.soil[lang]).toBeTruthy();
