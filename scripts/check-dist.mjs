@@ -3,6 +3,7 @@
 //  - a page lacks the noindex robots meta, a lang attribute, the preview banner or the CSP,
 //  - a page that shows example data has no "Example" tag,
 //  - robots.txt does not block all crawlers,
+//  - a package that ships to visitors is missing from third-party-notices.txt,
 //  - an internal link or anchor points at nothing.
 // Run: npm run build && npm run check:dist
 import { existsSync } from 'node:fs';
@@ -78,6 +79,14 @@ for (const [url, html] of pages) {
     if (!(await isFile(file))) report(url, `broken link to ${target}`);
     else if (hash && ids.has(target) && !ids.get(target).has(hash)) report(url, `link to ${target}#${hash}, but that page has no id="${hash}"`);
   }
+}
+
+// 5. Licence notices: every package in `dependencies` ships to visitors and must be named in the notices file.
+const NOTICES = 'third-party-notices.txt';
+const notices = await readFile(join(DIST, NOTICES), 'utf8').catch(() => '');
+const { dependencies = {} } = JSON.parse(await readFile('package.json', 'utf8'));
+for (const name of Object.keys(dependencies)) {
+  if (!notices.includes(`\n${name}\nLicence:`)) report(`/${NOTICES}`, `no licence text for ${name} (run "npm run notices")`);
 }
 
 if (problems.length) {

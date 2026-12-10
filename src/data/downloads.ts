@@ -13,3 +13,6 @@ export type DownloadKey = keyof typeof downloadFiles;
 
 export const downloadHref = (key: DownloadKey, lang: Lang): string =>
   `${DOWNLOADS_DIR}/${downloadFiles[key](lang)}`;
+
+/** Licence texts of the fonts, icons and libraries the site ships (built by scripts/make-notices.mjs). */
+export const NOTICES_HREF = '/third-party-notices.txt';

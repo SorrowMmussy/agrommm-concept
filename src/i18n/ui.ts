@@ -441,6 +441,7 @@ const lt = {
     disclaimer: 'Koncepcinė svetainės peržiūra. Visi pažymėti skaičiai, kainos, atsiliepimai ir bandymų rezultatai yra pavyzdiniai.',
     pages: 'Puslapiai',
     contact: 'Kontaktai',
+    licences: 'Atvirojo kodo licencijos',
   },
   notFound: { title: 'Puslapis nerastas', text: 'Šio puslapio nėra.', home: 'Grįžti į pradžią' },
   /** Words of the PDFs built by scripts/make-downloads.mjs. */
@@ -879,6 +880,7 @@ const en: Copy = {
     disclaimer: 'Concept website preview. All marked numbers, prices, testimonials and trial results are example data.',
     pages: 'Pages',
     contact: 'Contact',
+    licences: 'Open-source licences',
   },
   notFound: { title: 'Page not found', text: 'This page does not exist.', home: 'Back to home' },
   pdf: {
