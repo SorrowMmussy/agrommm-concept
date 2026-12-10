@@ -38,7 +38,7 @@ const groupFill = { macro: 'bg-field-100', secondary: 'bg-wheat-100', micro: 'bg
         <a href={href('calculator', lang)} class="btn btn-ghost text-soil-900">{h.hero.ctaPrice}</a>
       </div>
     </div>
-    <HeroArt alt={h.hero.artAlt} class="relative block h-96 w-full sm:h-112 md:absolute md:inset-0 md:-z-10 md:h-full" />
+    <HeroArt alt={h.hero.artAlt} class="relative -mt-28 block h-96 w-full sm:-mt-36 sm:h-112 md:absolute md:inset-0 md:-z-10 md:mt-0 md:h-full" />
   </section>
 
   <section aria-labelledby="benefits-title" class="py-20 md:py-28">
@@ -64,15 +64,15 @@ const groupFill = { macro: 'bg-field-100', secondary: 'bg-wheat-100', micro: 'bg
       <ul class="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {cropIds.map((id) => (
           <li data-crop={id}>
-            <article class="group relative flex h-full flex-col rounded-2xl border-2 border-line bg-paper p-6 transition-colors duration-(--dur-1) hover:border-(--crop) hover:bg-(--crop-tint) has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-(--ring)">
-              <span class="inline-flex size-14 items-center justify-center rounded-xl bg-(--crop-tint) text-(--crop-ink) transition-colors duration-(--dur-1) group-hover:bg-paper">
+            <article class="group relative grid h-full grid-cols-[auto_1fr] gap-x-4 rounded-2xl border-2 border-line bg-paper p-5 transition-colors duration-(--dur-1) hover:border-(--crop) hover:bg-(--crop-tint) has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-(--ring) sm:flex sm:flex-col sm:p-6">
+              <span class="row-span-3 inline-flex size-14 items-center justify-center rounded-xl bg-(--crop-tint) text-(--crop-ink) transition-colors duration-(--dur-1) group-hover:bg-paper">
                 <CropIcon id={id} size={32} />
               </span>
-              <h3 class="mt-6 text-2xl">
+              <h3 class="text-2xl sm:mt-6">
                 <a href={cropHref(id, lang)} class="after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none">{c.crops[id].name}</a>
               </h3>
-              <p class="mt-2 flex-1 text-soil-700">{c.crops[id].short}</p>
-              <span class="mt-5 inline-flex items-center gap-2 font-semibold text-(--crop-ink)">
+              <p class="mt-1 flex-1 text-soil-700 sm:mt-2">{c.crops[id].short}</p>
+              <span class="mt-3 inline-flex items-center gap-2 font-semibold text-(--crop-ink) sm:mt-5">
                 {h.products.cta}
                 <Icon name="forward" size={16} />
               </span>

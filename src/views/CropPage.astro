@@ -55,10 +55,12 @@ const GRAMS_PER_KG = 1000;
               <dt class="order-2 text-sm text-soil-700">{c.crop.costLabel}, {c.common.exVat}</dt>
               <dd class="order-1 font-serif text-3xl font-semibold">{f.eur(costPerHa(price))}{units.perHa}</dd>
             </div>
-            <div class="col-span-2 flex items-center justify-between gap-3 bg-paper px-5 py-3">
-              <dt class="sr-only">{c.crop.packLabel}</dt>
-              <dd class="text-sm text-soil-700">{c.crop.packLabel}: {f.unit(price.packKg, units.kg)}</dd>
-              <ExampleTag lang={lang} />
+            <div class="col-span-2 flex items-center gap-1.5 bg-paper px-5 py-3 text-sm text-soil-700">
+              <dt>{c.crop.packLabel}:</dt>
+              <dd class="flex flex-1 items-center justify-between gap-3">
+                <span>{f.unit(price.packKg, units.kg)}</span>
+                <ExampleTag lang={lang} />
+              </dd>
             </div>
           </dl>
         </div>

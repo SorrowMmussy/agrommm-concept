@@ -33,7 +33,7 @@ const cell = 'px-4 py-3';
       <SectionHeader id="trials-title" title={r.tableTitle}>
         <ExampleTag lang={lang} long />
       </SectionHeader>
-      <div class="mt-8 overflow-x-auto rounded-2xl border border-line" tabindex="0" role="region" aria-labelledby="trials-title">
+      <div class="mt-8 overflow-x-auto rounded-2xl border border-line" tabindex="0" role="group" aria-labelledby="trials-title">
         <table class="w-full min-w-176 text-left">
           <thead class="bg-paper-2 text-sm text-soil-800">
             <tr>
@@ -70,7 +70,7 @@ const cell = 'px-4 py-3';
 
   <section aria-label={r.yieldChart} class="pb-16 md:pb-20">
     <div class="wrap grid gap-6 lg:grid-cols-2">
-      <BarChart lang={lang} headingLevel="h2" title={r.yieldChart} caption={r.yieldChartCaption} unit={{ kind: 'unit', label: c.common.units.tPerHa }}
+      <BarChart lang={lang} headingLevel="h2" title={r.yieldChart} caption={r.yieldChartCaption} unit={{ kind: 'unit', label: c.common.units.tPerHa }} horizontal
         labels={trials.map((trial) => c.crops[trial.crop].name)}
         series={[
           { label: c.common.control, data: trials.map((trial) => trial.control), colorVar: '--color-soil-400' },

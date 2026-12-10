@@ -23,7 +23,7 @@ const heading = size === 'lg' ? 'text-4xl md:text-5xl' : 'text-3xl md:text-4xl';
     {intro && <p class="max-w-xl text-lg text-(--muted)">{intro}</p>}
   </div>
 ) : (
-  <div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+  <div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-4 self-start">
     <div>
       <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
         <h2 id={id} class={heading}>{title}</h2>

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { pricing, volumeDiscounts } from '../../src/data/example-data';
 import { quoteTexts } from '../../src/lib/calculator-view';
-import { chartSummary, chartValue, type ChartSpec } from '../../src/lib/chart';
+import { chartSummary, chartTick, chartValue, wrapLabel, type ChartSpec } from '../../src/lib/chart';
 import { formatters } from '../../src/lib/format';
 import { quote } from '../../src/lib/pricing';
 
@@ -43,6 +43,19 @@ describe('chart texts', () => {
   it('formats values with their unit or as a signed per cent', () => {
     expect(plain(chartValue(6.9, spec.unit, formatters('lt')))).toBe('6,9 t/ha');
     expect(chartValue(-22, { kind: 'signedPct' }, formatters('en'))).toBe('−22%');
+  });
+
+  it('keeps the unit off the axis ticks, but keeps the per cent sign', () => {
+    expect(chartTick(30, spec.unit, formatters('lt'))).toBe('30');
+    expect(chartTick(-20, { kind: 'signedPct' }, formatters('en'))).toBe('−20%');
+  });
+
+  it('wraps long labels at spaces', () => {
+    expect(wrapLabel('Augalui prieinamas fosforas', 14)).toEqual(['Augalui', 'prieinamas', 'fosforas']);
+    expect(wrapLabel('Augalui prieinamas fosforas', 28)).toEqual(['Augalui prieinamas fosforas']);
+    expect(wrapLabel('Plant-available phosphorus', 14)).toEqual(['Plant-available', 'phosphorus']);
+    expect(wrapLabel('Root mass', 14)).toEqual(['Root mass']);
+    expect(wrapLabel('', 14)).toEqual(['']);
   });
 
   it('describes the whole chart for screen readers', () => {

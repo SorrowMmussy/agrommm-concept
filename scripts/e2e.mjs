@@ -2,6 +2,8 @@
 // no sideways scroll on a phone, and every interactive feature still works.
 // Run: npm run build && npm run e2e      (needs Chromium: npx playwright install chromium)
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
 import { chromium } from 'playwright';
 import { listPages } from './lib/pages.mjs';
 import { serveDist } from './lib/serve-dist.mjs';
@@ -11,6 +13,10 @@ const LAPTOP = { width: 1100, height: 800 };
 const PHONE = { width: 390, height: 844 };
 /** 1×1 transparent PNG, served instead of real map tiles so the checks never leave this machine. */
 const BLANK_PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
+
+/** axe-core runs inside the page. WCAG 2.2 level AA plus axe's best-practice rules. */
+const AXE_SOURCE = await readFile(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
+const AXE_OPTIONS = { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'] } };
 
 const { origin, close } = await serveDist();
 const browser = await chromium.launch();
@@ -39,6 +45,13 @@ async function open(path, viewport = DESKTOP) {
     assert.deepEqual(problems, [], `${path}: ${problems.join(' | ')}`);
   };
   return { page, done };
+}
+
+/** Accessibility problems axe finds on the page as it is now: "rule: first element (count)". */
+async function axeProblems(page) {
+  await page.evaluate(AXE_SOURCE);
+  const { violations } = await page.evaluate((options) => window.axe.run(document, options), AXE_OPTIONS);
+  return violations.map((v) => `${v.id}: ${v.nodes[0].target.join(' ')} (${v.nodes.length})`);
 }
 
 async function check(name, run) {
@@ -80,6 +93,21 @@ try {
       assert.ok(overflow <= 0, `${path}: page is ${overflow}px wider than the screen`);
       await done();
     }
+  });
+
+  await check('accessibility: axe finds nothing on any page, desktop and phone', async () => {
+    const problems = [];
+    for (const [name, viewport] of [['desktop', DESKTOP], ['phone', PHONE]]) {
+      for (const path of pages) {
+        const { page, done } = await open(path, viewport);
+        // Charts are drawn when they scroll into view: draw them all before the scan.
+        await page.evaluate(() => document.querySelectorAll('canvas').forEach((canvas) => canvas.scrollIntoView()));
+        await page.waitForLoadState('networkidle');
+        problems.push(...(await axeProblems(page)).map((problem) => `${path} (${name}) ${problem}`));
+        await done();
+      }
+    }
+    assert.deepEqual(problems, [], problems.join('\n'));
   });
 
   await check('banner: dismiss is remembered', async () => {

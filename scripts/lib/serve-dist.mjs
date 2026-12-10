@@ -3,6 +3,10 @@
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { extname, join, resolve, sep } from 'node:path';
+import { promisify } from 'node:util';
+import { gzip } from 'node:zlib';
+
+const gzipAsync = promisify(gzip);
 
 /** @type {Record<string, string>} */
 const TYPES = {
@@ -16,6 +20,8 @@ const TYPES = {
   '.pdf': 'application/pdf',
   '.txt': 'text/plain; charset=utf-8',
 };
+
+const COMPRESSIBLE = /^(text\/|application\/json|image\/svg)/;
 
 /**
  * Resolve a URL path to a file inside `root`, or null when it escapes the root.
@@ -55,8 +61,11 @@ export async function serveDist(root = 'dist') {
     }
     try {
       const body = await readFile(file);
-      res.writeHead(status, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' });
-      res.end(body);
+      const type = TYPES[extname(file)] ?? 'application/octet-stream';
+      // Text is gzipped when the browser accepts it, as on GitHub Pages, so speed measurements are realistic.
+      const zip = COMPRESSIBLE.test(type) && /\bgzip\b/.test(String(req.headers['accept-encoding'] ?? ''));
+      res.writeHead(status, { 'content-type': type, ...(zip ? { 'content-encoding': 'gzip', vary: 'accept-encoding' } : {}) });
+      res.end(zip ? await gzipAsync(body) : body);
     } catch {
       res.writeHead(404).end('Not found');
     }

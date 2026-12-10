@@ -60,7 +60,7 @@ const scenarios = [
   { title: m.with, cost: 'withCost', revenue: 'withRevenue', profit: 'withProfit', box: 'border-field-600 bg-field-100' },
 ] as const satisfies readonly { title: string; cost: FieldBar; revenue: FieldBar; profit: FieldOut; box: string }[];
 /** Bars start at 0 width; the script sets the real width. Without JavaScript the figures beside them still show. */
-const num = 'px-4 py-2.5 text-right tabular-nums';
+const num = 'px-3 py-2.5 text-right tabular-nums sm:px-4';
 ---
 <Layout lang={lang} route={{ page: 'field' }} title={m.title} description={m.lead}>
   <link rel="stylesheet" href={leafletCss} slot="head" />
@@ -171,13 +171,13 @@ const num = 'px-4 py-2.5 text-right tabular-nums';
         </div>
 
         <div class="mt-8 overflow-x-auto rounded-2xl border border-line" tabindex="0" role="region" aria-labelledby="fc-costs">
-          <table class="w-full min-w-120 text-left">
+          <table class="w-full text-left">
             <caption id="fc-costs" class="bg-paper-2 px-4 py-3 text-left font-serif text-xl">{m.costsTitle}</caption>
             <thead class="text-sm text-soil-700">
               <tr class="border-t border-line">
                 <th scope="col" class="px-4 py-2"><span class="sr-only">{m.costItem}</span></th>
-                <th scope="col" class="px-4 py-2 text-right">{m.without}</th>
-                <th scope="col" class="px-4 py-2 text-right">{m.with}</th>
+                <th scope="col" class="px-3 py-2 text-right whitespace-nowrap sm:px-4">{m.without}</th>
+                <th scope="col" class="px-3 py-2 text-right whitespace-nowrap sm:px-4">{m.with}</th>
               </tr>
             </thead>
             <tbody>

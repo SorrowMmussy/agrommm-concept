@@ -2,11 +2,14 @@
 // Colours come from the CSS palette (src/styles/global.css), read from the canvas.
 import { BarController, BarElement, CategoryScale, Chart, Legend, LinearScale, Tooltip } from 'chart.js';
 import { documentLang } from '../i18n/config';
-import { chartValue, type ChartSpec } from '../lib/chart';
+import { chartTick, chartValue, wrapLabel, type ChartSpec } from '../lib/chart';
 import { formatters } from '../lib/format';
 import { readConfig } from './dom';
 
 Chart.register(BarController, BarElement, CategoryScale, LinearScale, Tooltip, Legend);
+
+/** Below this canvas width (a phone) labels beside the bars get shorter lines. */
+const NARROW_CHART_PX = 420;
 
 export function renderChart(canvas: HTMLCanvasElement): void {
   const spec = readConfig<ChartSpec>(canvas, 'chart');
@@ -16,11 +19,15 @@ export function renderChart(canvas: HTMLCanvasElement): void {
   const valueAxis = spec.horizontal ? 'x' : 'y';
   const labelAxis = spec.horizontal ? 'y' : 'x';
   const format = (value: number) => chartValue(value, spec.unit, f);
+  const text = { color: color('--color-soil-700'), font: { family: css.fontFamily, size: 13 } };
+  // Labels beside horizontal bars wrap instead of being cut off; a phone gets shorter lines.
+  const labelChars = canvas.clientWidth < NARROW_CHART_PX ? 14 : 28;
+  const labels: (string | string[])[] = spec.horizontal ? spec.labels.map((label) => wrapLabel(label, labelChars)) : spec.labels;
 
-  new Chart(canvas, {
+  new Chart<'bar', number[], string | string[]>(canvas, {
     type: 'bar',
     data: {
-      labels: spec.labels,
+      labels,
       datasets: spec.series.map((series) => ({
         label: series.label,
         data: series.data,
@@ -37,8 +44,7 @@ export function renderChart(canvas: HTMLCanvasElement): void {
       maintainAspectRatio: false,
       // Charts do not animate when they appear (design library MO-01).
       animation: false,
-      color: color('--color-soil-700'),
-      font: { family: css.fontFamily, size: 13 },
+      ...text,
       plugins: {
         legend: {
           display: spec.series.length > 1,
@@ -46,7 +52,10 @@ export function renderChart(canvas: HTMLCanvasElement): void {
           labels: { boxWidth: 12, boxHeight: 12, useBorderRadius: true, borderRadius: 3, padding: 16, color: color('--color-soil-800'), font: { family: css.fontFamily, size: 13 } },
         },
         tooltip: {
-          callbacks: { label: (item) => `${item.dataset.label}: ${format(Number(item.parsed[valueAxis]))}` },
+          callbacks: {
+            title: (items) => spec.labels[items[0]?.dataIndex ?? 0] ?? '',
+            label: (item) => `${item.dataset.label}: ${format(Number(item.parsed[valueAxis]))}`,
+          },
         },
       },
       scales: {
@@ -54,7 +63,8 @@ export function renderChart(canvas: HTMLCanvasElement): void {
           beginAtZero: true,
           grid: { color: color('--color-line') },
           border: { display: false },
-          ticks: { color: color('--color-soil-700'), font: { family: css.fontFamily, size: 13 }, callback: (value: string | number) => format(Number(value)) },
+          title: { display: spec.unit.kind === 'unit', text: spec.unit.kind === 'unit' ? spec.unit.label : '', ...text },
+          ticks: { ...text, maxRotation: 0, callback: (value: string | number) => chartTick(Number(value), spec.unit, f) },
         },
         [labelAxis]: {
           grid: { display: false },

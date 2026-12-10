@@ -30,8 +30,7 @@ const describedBy = [hintId, sharedHintId, errorId].filter(Boolean).join(' ');
 ---
 <div class:list={[wide && 'sm:col-span-2']}>
   <label for={id} class="field-label">
-    {label}
-    {optional && <span class="font-normal text-soil-700">({optional})</span>}
+    {label}{optional && <span class="font-normal text-soil-700">{` (${optional})`}</span>}
   </label>
   {as === 'select' && (
     <select id={id} name={name} class="field" aria-describedby={describedBy}>
