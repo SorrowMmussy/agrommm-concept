@@ -4,7 +4,8 @@
 //  - a page that shows example data has no "Example" tag,
 //  - robots.txt does not block all crawlers,
 //  - a package that ships to visitors is missing from third-party-notices.txt,
-//  - an internal link or anchor points at nothing.
+//  - an internal link or anchor points at nothing,
+//  - dist/_headers is missing on a host that reads it, or present on one that does not (src/data/host.ts).
 // Run: npm run build && npm run check:dist
 import { existsSync } from 'node:fs';
 import { readFile, stat } from 'node:fs/promises';
@@ -25,11 +26,13 @@ if (!existsSync(join(DIST, 'index.html'))) {
   process.exit(1);
 }
 
-const { langs, allRoutes, site } = await loadSrc(async (load) => {
+const { langs, allRoutes, site, host, headersFile } = await loadSrc(async (load) => {
   const config = await load('/src/i18n/config.ts');
   const routes = await load('/src/i18n/routes.ts');
   const astro = await load('/astro.config.ts');
-  return { langs: config.langs, allRoutes: routes.allRoutes(), site: astro.default.site };
+  const hosting = await load('/src/data/host.ts');
+  const headers = await load('/src/lib/host-headers.ts');
+  return { langs: config.langs, allRoutes: routes.allRoutes(), site: astro.default.site, host: hosting.host, headersFile: headers.headersFile() };
 });
 const examplePaths = new Set(
   allRoutes.filter(({ route }) => route.page === 'crop' || EXAMPLE_PAGES.includes(route.page)).map(({ path }) => path),
@@ -93,6 +96,12 @@ const { dependencies = {} } = JSON.parse(await readFile('package.json', 'utf8'))
 for (const name of Object.keys(dependencies)) {
   if (!notices.includes(`\n${name}\nLicence:`)) report(`/${NOTICES}`, `no licence text for ${name} (run "npm run notices")`);
 }
+
+// 6. Security headers: written for a host that reads them, and only then.
+const HEADERS = join(DIST, '_headers');
+if (host === 'headers-file') {
+  if ((await readFile(HEADERS, 'utf8').catch(() => '')) !== headersFile) report('/_headers', 'missing or not what src/lib/host-headers.ts writes');
+} else if (existsSync(HEADERS)) report('/_headers', `written although the host (${host}) does not read it`);
 
 if (problems.length) {
   console.error(`check:dist failed, ${problems.length} problem(s):`);

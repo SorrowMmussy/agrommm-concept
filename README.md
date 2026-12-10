@@ -167,6 +167,7 @@ GitHub Pages, from `.github/workflows/deploy.yml`: every push to `main` runs the
 - DNS (at serveriai.lt, zone `denaskinderis.lt`): `agrommmdemo  CNAME  sorrowmmussy.github.io.`
 - Repository settings: Pages source = "GitHub Actions", "Enforce HTTPS" on.
 - Roll back: revert the commit on `main` (or re-run the last good workflow run).
+- Another host: GitHub Pages cannot send headers. On a host that reads a `_headers` file (Cloudflare Pages, Netlify) set `host` in `src/data/host.ts` to `'headers-file'`; the build then writes `dist/_headers` with `frame-ancestors`, HSTS, `nosniff` and a `Permissions-Policy` (`src/lib/host-headers.ts`). The account, the deploy and the DNS change are separate steps.
 
 ## Replace before going official
 
@@ -179,9 +180,9 @@ GitHub Pages, from `.github/workflows/deploy.yml`: every push to `main` runs the
 - [ ] Rebuild the result sheet, technical sheet and strip-trial guide PDFs from real data (`npm run downloads`).
 - [ ] Replace the map picture on the Contact page with a real map.
 - [ ] Connect the forms to a backend and add a privacy notice (see SECURITY.md, "Before the forms send anything").
-- [ ] Map imagery: check Esri's terms for commercial use, or switch to a licensed provider (Mapbox, Google) and update the CSP.
+- [ ] Map imagery: check Esri's terms for commercial use, or switch to a licensed provider (Mapbox, Google): change the address in `src/data/outside.ts` (the CSP follows) and the credit in `src/scripts/leaflet-map.ts`.
 - [ ] Weather: Open-Meteo's free API is for non-commercial use only. For the official site buy their API plan (it uses another host and a key, so it needs a small proxy that keeps the key off the page) or use another licensed source. Details in SECURITY.md.
-- [ ] Trial map tiles: the OpenStreetMap tile server has no uptime promise and is not meant for heavy commercial traffic. Switch to a paid tile provider (MapTiler, Stadia, Mapbox) and update the CSP.
+- [ ] Trial map tiles: the OpenStreetMap tile server has no uptime promise and is not meant for heavy commercial traffic. Switch to a paid tile provider (MapTiler, Stadia, Mapbox): change the address in `src/data/outside.ts` (the CSP follows).
 - [ ] Have an agronomist confirm the two application rules in `src/data/apply-rules.ts` (8 °C soil, 10 mm rain) and the strip-trial guide.
 - [ ] Replace the 12 example trials (and their map positions) with real, agreed trial sites.
 - [ ] Connect the test pack order form to the same backend as the other forms.

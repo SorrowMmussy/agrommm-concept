@@ -82,15 +82,19 @@ Map popups on the results page are the page's own markup, cloned from a `<templa
 - No violation reports (`report-uri` / `report-to`) and no `sandbox`.
 - No `X-Content-Type-Options`, `Permissions-Policy` or `Strict-Transport-Security` header. GitHub Pages redirects to HTTPS ("Enforce HTTPS" is on), but does not send HSTS for a custom domain.
 
-If the site moves to a host that can send headers (Cloudflare Pages, Netlify), send the same policy as a header and add:
+This is ready for a move: on a host that reads a `_headers` file (Cloudflare Pages, Netlify; both have free plans), set `host` in `src/data/host.ts` to `'headers-file'`. The build then writes `dist/_headers` (`src/lib/host-headers.ts`), and the gate checks it is there:
 
 ```
-Content-Security-Policy: …; frame-ancestors 'none'
+Content-Security-Policy: frame-ancestors 'none'     (added to the <meta> policy; the browser enforces both)
+X-Frame-Options: DENY
 X-Content-Type-Options: nosniff
 Referrer-Policy: strict-origin-when-cross-origin
-Permissions-Policy: geolocation=(self), camera=(), microphone=()
+Permissions-Policy: geolocation=(self), camera=(), microphone=(), payment=(), usb=()
 Strict-Transport-Security: max-age=31536000
+Cross-Origin-Opener-Policy: same-origin
 ```
+
+The move itself (an account on that host, its deploy instead of `deploy.yml`, the DNS change) is the owner's decision.
 
 ## Outside services before going official
 
